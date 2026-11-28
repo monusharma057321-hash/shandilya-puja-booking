@@ -1,5 +1,5 @@
+package com.shandilyagroup.poojabooking;
 
-package com.shandilyagroup.pujabooking;
 
 import android.app.Activity;
 import android.os.Bundle;
