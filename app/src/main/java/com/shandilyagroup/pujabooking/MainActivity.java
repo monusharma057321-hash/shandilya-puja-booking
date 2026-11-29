@@ -12,6 +12,12 @@ import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import java.util.HashMap;
+import java.util.Map;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -28,6 +34,8 @@ public class MainActivity extends Activity {
     private String selectedPuja = "";
     private String selectedDate = "";
     private String selectedTime = "";
+    private FirebaseAuth firebaseAuth;
+    private FirebaseFirestore firestore;
 
     private static class Puja {
         String category, name, description, samagri;
@@ -44,8 +52,64 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         getWindow().getDecorView().setSystemUiVisibility(0);
+        initializeFirebase();
         addPujas();
         home();
+    }
+
+
+    private void initializeFirebase() {
+        try {
+            FirebaseOptions options = new FirebaseOptions.Builder()
+                    .setApiKey("AIzaSyAUIppunx1B2mMOnpAf_ckrHRn_FJLnecQ")
+                    .setApplicationId("1:3164501932:android:cbea83e95775bcf2bb2c09")
+                    .setProjectId("shandilya-pooja-booking")
+                    .setGcmSenderId("3164501932")
+                    .setStorageBucket("shandilya-pooja-booking.firebasestorage.app")
+                    .build();
+            FirebaseApp app = FirebaseApp.getApps(this).isEmpty()
+                    ? FirebaseApp.initializeApp(this, options)
+                    : FirebaseApp.getInstance();
+            firebaseAuth = FirebaseAuth.getInstance(app);
+            firestore = FirebaseFirestore.getInstance(app);
+        } catch (Exception e) {
+            Toast.makeText(this, "Firebase शुरू नहीं हो पाया: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void saveBookingToFirebase(String name, String phone, String address, String extra,
+                                       String puja, String date, String time, Runnable onSaved) {
+        if (firebaseAuth == null || firestore == null) {
+            Toast.makeText(this, "Firebase कनेक्शन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (firebaseAuth.getCurrentUser() != null) {
+            writeBooking(name, phone, address, extra, puja, date, time, onSaved);
+        } else {
+            firebaseAuth.signInAnonymously().addOnSuccessListener(result ->
+                    writeBooking(name, phone, address, extra, puja, date, time, onSaved))
+                .addOnFailureListener(error -> Toast.makeText(this,
+                    "साइन-इन नहीं हुआ: " + error.getMessage(), Toast.LENGTH_LONG).show());
+        }
+    }
+
+    private void writeBooking(String name, String phone, String address, String extra,
+                              String puja, String date, String time, Runnable onSaved) {
+        Map<String, Object> booking = new HashMap<>();
+        booking.put("customerName", name);
+        booking.put("customerPhone", phone);
+        booking.put("address", address);
+        booking.put("notes", extra);
+        booking.put("pujaName", puja);
+        booking.put("bookingDate", date);
+        booking.put("bookingTime", time);
+        booking.put("status", "नई बुकिंग");
+        booking.put("createdAt", com.google.firebase.Timestamp.now());
+        booking.put("createdBy", firebaseAuth.getCurrentUser().getUid());
+        firestore.collection("bookings").add(booking)
+            .addOnSuccessListener(document -> onSaved.run())
+            .addOnFailureListener(error -> Toast.makeText(this,
+                "बुकिंग Database में सेव नहीं हुई: " + error.getMessage(), Toast.LENGTH_LONG).show());
     }
 
     private void addPujas() {
@@ -313,14 +377,17 @@ public class MainActivity extends Activity {
                     + (extra.isEmpty() ? "" : "\nअन्य जानकारी: " + extra)
                     + "\n\nShandilya Group Pooja Booking";
 
-            try {
-                String url = "https://wa.me/" + bookingPhone + "?text="
-                        + URLEncoder.encode(message, "UTF-8");
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                startActivity(intent);
-            } catch (Exception ex) {
-                Toast.makeText(this, "WhatsApp खोलने में समस्या हुई।", Toast.LENGTH_LONG).show();
-            }
+            saveBookingToFirebase(n, ph, addr, extra, selectedPuja, selectedDate, selectedTime, () -> {
+                Toast.makeText(this, "बुकिंग ऑनलाइन सेव हो गई।", Toast.LENGTH_SHORT).show();
+                try {
+                    String url = "https://wa.me/" + bookingPhone + "?text="
+                            + URLEncoder.encode(message, "UTF-8");
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    startActivity(intent);
+                } catch (Exception ex) {
+                    Toast.makeText(this, "बुकिंग सेव है, लेकिन WhatsApp नहीं खुला।", Toast.LENGTH_LONG).show();
+                }
+            });
         });
 
         button("वापस जाएँ", () -> pujaDetails(pujaName));
