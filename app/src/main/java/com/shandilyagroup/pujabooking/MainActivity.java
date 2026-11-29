@@ -188,13 +188,17 @@ public class MainActivity extends Activity {
         detail.setPadding(0, 8, 0, 10);
         layout.addView(detail);
 
-        button("🙏  पूजा बुक करें", () -> allPujas());
-        heading("लोकप्रिय पूजा सेवाएँ");
-        String[] popular = {"सत्यनारायण कथा", "गृह प्रवेश पूजा", "विवाह संस्कार",
-                "सुंदरकांड पाठ", "रुद्राभिषेक", "नामकरण संस्कार"};
-        for (String name : popular) serviceButton(name);
-
-        button("सभी पूजा देखें (40 सेवाएँ)", () -> allPujas());
+        heading("हमारी सभी 40 पूजा सेवाएँ");
+        String current = "";
+        for (Puja p : pujas) {
+            if (!p.category.equals(current)) {
+                current = p.category;
+                TextView h = txt(current, 17, gold, true);
+                h.setPadding(4, 14, 4, 5);
+                layout.addView(h);
+            }
+            serviceButton(p.name);
+        }
 
         heading("लॉगिन");
         button("पंडित जी लॉगिन", () -> infoPage("पंडित जी पोर्टल",
