@@ -923,7 +923,7 @@ public class MainActivity extends Activity {
         EditText percentField = new EditText(this);
         percentField.setHint("कंपनी कमीशन प्रतिशत");
         percentField.setInputType(2);
-        percentField.setText(String.valueOf(defaultPercent));
+        percentField.setText("20");
         form.addView(percentField);
 
         firestore.collection("panditAccounts").document(uid).get()
