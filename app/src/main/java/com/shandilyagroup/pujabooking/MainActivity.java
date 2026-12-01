@@ -42,6 +42,8 @@ public class MainActivity extends Activity {
     private String selectedTime = "";
     private FirebaseFirestore firestore;
     private FirebaseAuth firebaseAuth;
+    private AlertDialog otpDialog;
+    private boolean phoneVerifiedAutomatically = false;
 
     private static class Puja {
         String category, name, description, samagri;
@@ -517,6 +519,9 @@ public class MainActivity extends Activity {
     }
 
     private void sendPhoneOtp(String phoneNumber, String role) {
+        phoneVerifiedAutomatically = false;
+        otpDialog = null;
+
         PhoneAuthOptions options = PhoneAuthOptions.newBuilder(firebaseAuth)
                 .setPhoneNumber(phoneNumber)
                 .setTimeout(60L, TimeUnit.SECONDS)
@@ -524,6 +529,10 @@ public class MainActivity extends Activity {
                 .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
                     @Override
                     public void onVerificationCompleted(PhoneAuthCredential credential) {
+                        phoneVerifiedAutomatically = true;
+                        if (otpDialog != null && otpDialog.isShowing()) {
+                            otpDialog.dismiss();
+                        }
                         completePhoneLogin(credential, role);
                     }
 
@@ -537,7 +546,9 @@ public class MainActivity extends Activity {
                     @Override
                     public void onCodeSent(String verificationId,
                             PhoneAuthProvider.ForceResendingToken token) {
-                        showOtpDialog(verificationId, role);
+                        if (!phoneVerifiedAutomatically) {
+                            showOtpDialog(verificationId, role);
+                        }
                     }
                 }).build();
 
@@ -551,7 +562,7 @@ public class MainActivity extends Activity {
         otpInput.setInputType(2);
         otpInput.setTextSize(20);
 
-        new AlertDialog.Builder(this)
+        otpDialog = new AlertDialog.Builder(this)
                 .setTitle("OTP सत्यापन")
                 .setMessage("SMS में आया 6 अंकों का OTP डालें।")
                 .setView(otpInput)
@@ -565,7 +576,8 @@ public class MainActivity extends Activity {
                     PhoneAuthCredential credential =
                             PhoneAuthProvider.getCredential(verificationId, code);
                     completePhoneLogin(credential, role);
-                }).show();
+                }).create();
+        otpDialog.show();
     }
 
     private void completePhoneLogin(PhoneAuthCredential credential, String role) {
