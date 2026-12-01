@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
         nav.setBackgroundColor(navy);
+        nav.setPadding(0, 6, 0, 28);
         String[][] items = {{"⌂", "होम"}, {"▣", "मेरी बुकिंग"}, {"●", "प्रोफाइल"}};
         for (int i = 0; i < items.length; i++) {
             final int index = i;
