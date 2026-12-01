@@ -287,7 +287,7 @@ public class MainActivity extends Activity {
         layout.addView(logins);
         addLoginTile(logins, "ग्राहक", "👤", () -> startPhoneLogin("ग्राहक"), Color.rgb(20, 75, 145));
         addLoginTile(logins, "पंडित जी", "🙏", () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
-        addLoginTile(logins, "एडमिन", "⚙", () -> infoPage("एडमिन लॉगिन", "एडमिन डैशबोर्ड, पंडित अनुमोदन और भुगतान प्रबंधन के लिए सुरक्षित एडमिन अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(25, 120, 65));
+        addLoginTile(logins, "एडमिन", "⚙", () -> startPhoneLogin("एडमिन"), Color.rgb(25, 120, 65));
 
         TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
         footer.setGravity(Gravity.CENTER);
@@ -587,22 +587,118 @@ public class MainActivity extends Activity {
     }
 
     private void completePhoneLogin(PhoneAuthCredential credential, String role) {
+        if (firebaseAuth == null || firestore == null) {
+            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
         firebaseAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
-                    if (task.isSuccessful()) {
-                        if (role.equals("ग्राहक")) {
-                            customerDashboard();
-                        } else {
-                            infoPage("पंडित जी लॉगिन सफल",
-                                    "मोबाइल OTP सत्यापित हो गया। पंडित अकाउंट की अनुमति एडमिन द्वारा अलग से दी जाएगी।");
-                        }
-                    } else {
+                    if (!task.isSuccessful()) {
                         Toast.makeText(this, "OTP सत्यापन असफल: "
-                                + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                                + (task.getException() == null ? "कृपया दोबारा प्रयास करें।"
+                                : task.getException().getMessage()),
+                                Toast.LENGTH_LONG).show();
+                        return;
                     }
+
+                    FirebaseUser user = firebaseAuth.getCurrentUser();
+                    if (user == null) {
+                        Toast.makeText(this, "यूज़र सत्यापित नहीं हुआ।", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    String uid = user.getUid();
+
+                    // एडमिन को केवल Firebase के सुरक्षित admins रिकॉर्ड से अनुमति मिलेगी।
+                    if (role.equals("एडमिन")) {
+                        firestore.collection("admins").document(uid).get()
+                                .addOnSuccessListener(adminDoc -> {
+                                    if (adminDoc.exists()) {
+                                        infoPage("एडमिन सत्यापित",
+                                                "एडमिन पहचान सफल हुई। अब एडमिन डैशबोर्ड तैयार किया जाएगा।");
+                                    } else {
+                                        firebaseAuth.signOut();
+                                        home();
+                                        Toast.makeText(this,
+                                                "यह मोबाइल नंबर एडमिन के रूप में अधिकृत नहीं है।",
+                                                Toast.LENGTH_LONG).show();
+                                    }
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "एडमिन अनुमति जाँच नहीं हुई: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show());
+                        return;
+                    }
+
+                    firestore.collection("users").document(uid).get()
+                            .addOnSuccessListener(doc -> {
+                                if (!doc.exists()) {
+                                    String newRole = role.equals("ग्राहक") ? "customer" : "pandit";
+                                    String approval = newRole.equals("customer") ? "approved" : "pending";
+
+                                    Map<String, Object> profile = new HashMap<>();
+                                    profile.put("uid", uid);
+                                    profile.put("phone", user.getPhoneNumber());
+                                    profile.put("role", newRole);
+                                    profile.put("approvalStatus", approval);
+                                    profile.put("createdAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+                                    profile.put("lastLoginAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                                    firestore.collection("users").document(uid).set(profile)
+                                            .addOnSuccessListener(v -> openRoleHome(newRole, approval))
+                                            .addOnFailureListener(e -> Toast.makeText(this,
+                                                    "प्रोफाइल सेव नहीं हुई: " + e.getMessage(),
+                                                    Toast.LENGTH_LONG).show());
+                                    return;
+                                }
+
+                                String savedRole = doc.getString("role");
+                                String approval = doc.getString("approvalStatus");
+                                String requestedRole = role.equals("ग्राहक") ? "customer" : "pandit";
+
+                                if (savedRole == null || !savedRole.equals(requestedRole)) {
+                                    Toast.makeText(this,
+                                            "इस मोबाइल नंबर का अकाउंट पहले से "
+                                                    + ("customer".equals(savedRole) ? "ग्राहक" : "पंडित")
+                                                    + " के रूप में बना है।",
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+
+                                firestore.collection("users").document(uid).update(
+                                        "lastLoginAt",
+                                        com.google.firebase.firestore.FieldValue.serverTimestamp())
+                                        .addOnSuccessListener(v -> openRoleHome(savedRole, approval))
+                                        .addOnFailureListener(e -> Toast.makeText(this,
+                                                "प्रोफाइल अपडेट नहीं हुई: " + e.getMessage(),
+                                                Toast.LENGTH_LONG).show());
+                            })
+                            .addOnFailureListener(e -> Toast.makeText(this,
+                                    "प्रोफाइल जाँच नहीं हुई: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
                 });
     }
 
+    private void openRoleHome(String savedRole, String approvalStatus) {
+        if ("customer".equals(savedRole)) {
+            customerDashboard();
+            return;
+        }
+
+        if (!"approved".equals(approvalStatus)) {
+            String message = "rejected".equals(approvalStatus)
+                    ? "आपका पंडित अकाउंट स्वीकृत नहीं किया गया है। कृपया एडमिन से संपर्क करें।"
+                    : "आपका पंडित अकाउंट एडमिन की मंजूरी के लिए लंबित है।";
+            infoPage("पंडित अकाउंट की स्थिति", message);
+            return;
+        }
+
+        infoPage("पंडित लॉगिन सफल",
+                "आपका पंडित अकाउंट स्वीकृत है। पंडित डैशबोर्ड अगला चरण है।");
+    }
 
     private void customerDashboard() {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
