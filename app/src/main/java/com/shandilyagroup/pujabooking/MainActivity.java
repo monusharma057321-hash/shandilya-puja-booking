@@ -1,6 +1,7 @@
 package com.shandilyagroup.pujabooking;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
@@ -22,6 +23,12 @@ import java.util.Map;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.PhoneAuthProvider;
+import com.google.firebase.auth.PhoneAuthOptions;
+import com.google.firebase.auth.PhoneAuthCredential;
+import com.google.firebase.auth.FirebaseUser;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
 
@@ -34,6 +41,7 @@ public class MainActivity extends Activity {
     private String selectedDate = "";
     private String selectedTime = "";
     private FirebaseFirestore firestore;
+    private FirebaseAuth firebaseAuth;
 
     private static class Puja {
         String category, name, description, samagri;
@@ -68,6 +76,7 @@ public class MainActivity extends Activity {
                     ? FirebaseApp.initializeApp(this, options)
                     : FirebaseApp.getInstance();
             firestore = FirebaseFirestore.getInstance(app);
+            firebaseAuth = FirebaseAuth.getInstance(app);
         } catch (Exception e) {
             firestore = null;
         }
@@ -273,8 +282,8 @@ public class MainActivity extends Activity {
         logins.setOrientation(LinearLayout.HORIZONTAL);
         logins.setGravity(Gravity.CENTER);
         layout.addView(logins);
-        addLoginTile(logins, "ग्राहक", "👤", () -> allPujas(), Color.rgb(20, 75, 145));
-        addLoginTile(logins, "पंडित जी", "🙏", () -> infoPage("पंडित जी लॉगिन", "पंडित जी रजिस्ट्रेशन, लॉगिन और बुकिंग प्रबंधन के लिए सुरक्षित अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(150, 35, 45));
+        addLoginTile(logins, "ग्राहक", "👤", () -> startPhoneLogin("ग्राहक"), Color.rgb(20, 75, 145));
+        addLoginTile(logins, "पंडित जी", "🙏", () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
         addLoginTile(logins, "एडमिन", "⚙", () -> infoPage("एडमिन लॉगिन", "एडमिन डैशबोर्ड, पंडित अनुमोदन और भुगतान प्रबंधन के लिए सुरक्षित एडमिन अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(25, 120, 65));
 
         TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
@@ -470,6 +479,100 @@ public class MainActivity extends Activity {
         } catch (Exception ex) {
             Toast.makeText(this, "बुकिंग सेव हो गई, लेकिन WhatsApp नहीं खुला।", Toast.LENGTH_LONG).show();
         }
+    }
+
+
+    private void startPhoneLogin(String role) {
+        if (firebaseAuth == null) {
+            Toast.makeText(this, "Firebase Auth शुरू नहीं हुआ।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        EditText phoneInput = new EditText(this);
+        phoneInput.setHint("10 अंकों का मोबाइल नंबर");
+        phoneInput.setInputType(3);
+        phoneInput.setTextSize(18);
+
+        new AlertDialog.Builder(this)
+                .setTitle(role + " मोबाइल लॉगिन")
+                .setMessage("भारत का मोबाइल नंबर डालें।")
+                .setView(phoneInput)
+                .setNegativeButton("रद्द करें", null)
+                .setPositiveButton("OTP भेजें", (dialog, which) -> {
+                    String number = phoneInput.getText().toString().trim();
+                    if (!number.matches("[6-9][0-9]{9}")) {
+                        Toast.makeText(this, "सही 10 अंकों का मोबाइल नंबर डालें।", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    sendPhoneOtp("+91" + number, role);
+                }).show();
+    }
+
+    private void sendPhoneOtp(String phoneNumber, String role) {
+        PhoneAuthOptions options = PhoneAuthOptions.newBuilder(firebaseAuth)
+                .setPhoneNumber(phoneNumber)
+                .setTimeout(60L, TimeUnit.SECONDS)
+                .setActivity(this)
+                .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                    @Override
+                    public void onVerificationCompleted(PhoneAuthCredential credential) {
+                        completePhoneLogin(credential, role);
+                    }
+
+                    @Override
+                    public void onVerificationFailed(com.google.firebase.FirebaseException e) {
+                        Toast.makeText(MainActivity.this,
+                                "OTP नहीं भेजा गया: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show();
+                    }
+
+                    @Override
+                    public void onCodeSent(String verificationId,
+                            PhoneAuthProvider.ForceResendingToken token) {
+                        showOtpDialog(verificationId, role);
+                    }
+                }).build();
+
+        PhoneAuthProvider.verifyPhoneNumber(options);
+        Toast.makeText(this, "OTP भेजने की प्रक्रिया शुरू हुई।", Toast.LENGTH_SHORT).show();
+    }
+
+    private void showOtpDialog(String verificationId, String role) {
+        EditText otpInput = new EditText(this);
+        otpInput.setHint("6 अंकों का OTP");
+        otpInput.setInputType(2);
+        otpInput.setTextSize(20);
+
+        new AlertDialog.Builder(this)
+                .setTitle("OTP सत्यापन")
+                .setMessage("SMS में आया 6 अंकों का OTP डालें।")
+                .setView(otpInput)
+                .setNegativeButton("रद्द करें", null)
+                .setPositiveButton("सत्यापित करें", (dialog, which) -> {
+                    String code = otpInput.getText().toString().trim();
+                    if (!code.matches("[0-9]{6}")) {
+                        Toast.makeText(this, "6 अंकों का OTP डालें।", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    PhoneAuthCredential credential =
+                            PhoneAuthProvider.getCredential(verificationId, code);
+                    completePhoneLogin(credential, role);
+                }).show();
+    }
+
+    private void completePhoneLogin(PhoneAuthCredential credential, String role) {
+        firebaseAuth.signInWithCredential(credential)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        String message = role.equals("पंडित जी")
+                                ? "मोबाइल OTP सत्यापित हो गया। पंडित अकाउंट की अनुमति एडमिन द्वारा अलग से दी जाएगी।"
+                                : "मोबाइल OTP सत्यापित हो गया। आपका ग्राहक लॉगिन सफल है।";
+                        infoPage(role + " लॉगिन सफल", message);
+                    } else {
+                        Toast.makeText(this, "OTP सत्यापन असफल: "
+                                + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void infoPage(String title, String message) {
