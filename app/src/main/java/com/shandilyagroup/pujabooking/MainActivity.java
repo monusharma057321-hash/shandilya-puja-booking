@@ -615,8 +615,7 @@ public class MainActivity extends Activity {
                         firestore.collection("admins").document(uid).get()
                                 .addOnSuccessListener(adminDoc -> {
                                     if (adminDoc.exists()) {
-                                        infoPage("एडमिन सत्यापित",
-                                                "एडमिन पहचान सफल हुई। अब एडमिन डैशबोर्ड तैयार किया जाएगा।");
+                                        adminDashboard();
                                     } else {
                                         firebaseAuth.signOut();
                                         home();
@@ -698,6 +697,86 @@ public class MainActivity extends Activity {
 
         infoPage("पंडित लॉगिन सफल",
                 "आपका पंडित अकाउंट स्वीकृत है। पंडित डैशबोर्ड अगला चरण है।");
+    }
+
+
+    private void adminDashboard() {
+        setup();
+        logo();
+        heading("एडमिन डैशबोर्ड");
+        addParagraph("Shandilya Group", "पंडितों की मंजूरी और पूजा बुकिंग प्रबंधन");
+
+        button("लंबित पंडितों की सूची देखें", () -> pendingPandits());
+        button("रिफ्रेश करें", () -> adminDashboard());
+        button("लॉगआउट", () -> {
+            firebaseAuth.signOut();
+            home();
+        });
+    }
+
+    private void pendingPandits() {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        setup();
+        logo();
+        heading("पंडित अप्रूवल");
+        addParagraph("Pending पंडित", "जिन पंडितों का अकाउंट अभी मंजूरी की प्रतीक्षा में है।");
+
+        button("वापस डैशबोर्ड पर", () -> adminDashboard());
+
+        firestore.collection("users")
+                .whereEqualTo("role", "pandit")
+                .whereEqualTo("approvalStatus", "pending")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("कोई पेंडिंग आवेदन नहीं",
+                                "अभी मंजूरी के लिए कोई नया पंडित उपलब्ध नहीं है।");
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                        String uid = doc.getId();
+                        String phone = doc.getString("phone");
+                        if (phone == null) phone = "मोबाइल नंबर उपलब्ध नहीं";
+
+                        addParagraph("पंडित: " + phone, "अकाउंट स्थिति: Pending");
+
+                        button("मंजूर करें", () -> reviewPandit(uid, true));
+                        button("अस्वीकार करें", () -> reviewPandit(uid, false));
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "पंडित सूची नहीं मिली: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void reviewPandit(String panditUid, boolean approve) {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null || firestore == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("approvalStatus", approve ? "approved" : "rejected");
+        changes.put("reviewedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+        changes.put("reviewedBy", firebaseAuth.getCurrentUser().getUid());
+
+        firestore.collection("users").document(panditUid).update(changes)
+                .addOnSuccessListener(v -> {
+                    Toast.makeText(this,
+                            approve ? "पंडित अकाउंट मंजूर हो गया।" : "पंडित आवेदन अस्वीकार हुआ।",
+                            Toast.LENGTH_LONG).show();
+                    pendingPandits();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "स्थिति अपडेट नहीं हुई: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
     }
 
     private void customerDashboard() {
