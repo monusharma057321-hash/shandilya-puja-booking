@@ -123,13 +123,44 @@ public class MainActivity extends Activity {
     }
 
     private void setup() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(cream);
+
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(16, 16, 16, 24);
+        layout.setPadding(16, 16, 16, 20);
         layout.setBackgroundColor(cream);
-        scroll.addView(layout);
-        setContentView(scroll);
+        scroll.addView(layout, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackgroundColor(navy);
+        String[][] items = {{"⌂", "होम"}, {"▣", "मेरी बुकिंग"}, {"●", "प्रोफाइल"}};
+        for (int i = 0; i < items.length; i++) {
+            final int index = i;
+            LinearLayout tab = new LinearLayout(this);
+            tab.setOrientation(LinearLayout.VERTICAL);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(8, 8, 8, 8);
+            TextView symbol = txt(items[i][0], 21, gold, true);
+            symbol.setGravity(Gravity.CENTER);
+            TextView label = txt(items[i][1], 11, Color.WHITE, true);
+            label.setGravity(Gravity.CENTER);
+            tab.addView(symbol);
+            tab.addView(label);
+            tab.setOnClickListener(v -> {
+                if (index == 0) home();
+                else if (index == 1) infoPage("मेरी बुकिंग", "आपकी बुकिंग की स्थिति देखने के लिए ग्राहक मोबाइल लॉगिन और बुकिंग हिस्ट्री सुविधा अगले चरण में जोड़ी जाएगी।");
+                else infoPage("प्रोफाइल", "ग्राहक प्रोफाइल और लॉगिन सुविधा अगले चरण में जोड़ी जाएगी।");
+            });
+            nav.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
     }
 
     private void logo() {
@@ -185,33 +216,96 @@ public class MainActivity extends Activity {
 
         TextView detail = txt("गुरुग्राम और आसपास पूजा के लिए पंडित बुक करें", 14, Color.DKGRAY, false);
         detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, 8, 0, 10);
+        detail.setPadding(0, 8, 0, 8);
         layout.addView(detail);
 
         heading("हमारी सभी 40 पूजा सेवाएँ");
         String current = "";
+        LinearLayout gridRow = null;
+        int col = 0;
         for (Puja p : pujas) {
             if (!p.category.equals(current)) {
                 current = p.category;
                 TextView h = txt(current, 17, gold, true);
-                h.setPadding(4, 14, 4, 5);
+                h.setPadding(4, 13, 4, 6);
                 layout.addView(h);
+                gridRow = null;
+                col = 0;
             }
-            serviceButton(p.name);
+            if (gridRow == null || col == 3) {
+                gridRow = new LinearLayout(this);
+                gridRow.setOrientation(LinearLayout.HORIZONTAL);
+                gridRow.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                rowParams.setMargins(0, dp(2), 0, dp(2));
+                layout.addView(gridRow, rowParams);
+                col = 0;
+            }
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(4), dp(10), dp(4), dp(10));
+            card.setMinimumHeight(dp(104));
+            card.setBackground(bg(Color.rgb(255, 253, 247), 13));
+            TextView lamp = txt("🪔", 23, gold, true);
+            lamp.setGravity(Gravity.CENTER);
+            TextView name = txt(p.name, 12, navy, true);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            card.addView(lamp);
+            card.addView(name);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, -2, 1f);
+            cardParams.setMargins(dp(3), dp(3), dp(3), dp(3));
+            gridRow.addView(card, cardParams);
+            card.setOnClickListener(v -> pujaDetails(p.name));
+            col++;
+        }
+        if (gridRow != null && col > 0 && col < 3) {
+            while (col < 3) {
+                View spacer = new View(this);
+                gridRow.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
+                col++;
+            }
         }
 
         heading("लॉगिन");
-        button("पंडित जी लॉगिन", () -> infoPage("पंडित जी पोर्टल",
-                "पंडित जी का रजिस्ट्रेशन, प्रोफाइल और बुकिंग प्रबंधन अगली सुविधा में जोड़ा जाएगा।"));
-        button("Admin लॉगिन", () -> infoPage("Admin पोर्टल",
-                "Admin के लिए बुकिंग, पंडित, भुगतान और शिकायत प्रबंधन अगली सुविधा में जोड़ा जाएगा।"));
-        button("ग्राहक बुकिंग", () -> allPujas());
+        LinearLayout logins = new LinearLayout(this);
+        logins.setOrientation(LinearLayout.HORIZONTAL);
+        logins.setGravity(Gravity.CENTER);
+        layout.addView(logins);
+        addLoginTile(logins, "ग्राहक", "👤", () -> allPujas(), Color.rgb(20, 75, 145));
+        addLoginTile(logins, "पंडित जी", "🙏", () -> infoPage("पंडित जी लॉगिन", "पंडित जी रजिस्ट्रेशन, लॉगिन और बुकिंग प्रबंधन के लिए सुरक्षित अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(150, 35, 45));
+        addLoginTile(logins, "एडमिन", "⚙", () -> infoPage("एडमिन लॉगिन", "एडमिन डैशबोर्ड, पंडित अनुमोदन और भुगतान प्रबंधन के लिए सुरक्षित एडमिन अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(25, 120, 65));
 
-        TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥",
-                13, gold, true);
+        TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, 22, 0, 8);
         layout.addView(footer);
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void addLoginTile(LinearLayout parent, String label, String symbol, Runnable action, int color) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(4, 10, 4, 10);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(12));
+        tile.setBackground(shape);
+        TextView icon = txt(symbol, 20, Color.WHITE, true);
+        icon.setGravity(Gravity.CENTER);
+        TextView name = txt(label, 12, Color.WHITE, true);
+        name.setGravity(Gravity.CENTER);
+        tile.addView(icon);
+        tile.addView(name);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        parent.addView(tile, lp);
+        tile.setOnClickListener(v -> action.run());
     }
 
     private void serviceButton(String name) {
