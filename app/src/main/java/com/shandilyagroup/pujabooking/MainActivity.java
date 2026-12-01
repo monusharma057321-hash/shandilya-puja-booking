@@ -163,8 +163,8 @@ public class MainActivity extends Activity {
             tab.addView(label);
             tab.setOnClickListener(v -> {
                 if (index == 0) home();
-                else if (index == 1) infoPage("मेरी बुकिंग", "आपकी बुकिंग की स्थिति देखने के लिए ग्राहक मोबाइल लॉगिन और बुकिंग हिस्ट्री सुविधा अगले चरण में जोड़ी जाएगी।");
-                else infoPage("प्रोफाइल", "ग्राहक प्रोफाइल और लॉगिन सुविधा अगले चरण में जोड़ी जाएगी।");
+                else if (index == 1) myBookings();
+                else customerProfile();
             });
             nav.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
         }
@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
         addLoginTile(logins, "पंडित जी", "🙏", () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
         addLoginTile(logins, "एडमिन", "⚙", () -> infoPage("एडमिन लॉगिन", "एडमिन डैशबोर्ड, पंडित अनुमोदन और भुगतान प्रबंधन के लिए सुरक्षित एडमिन अकाउंट सिस्टम अभी सेटअप होना बाकी है।"), Color.rgb(25, 120, 65));
 
-        TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
+        TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, 22, 0, 8);
         layout.addView(footer);
@@ -449,7 +449,14 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Firebase शुरू नहीं हुआ। इंटरनेट और Firebase सेटिंग जाँचें।", Toast.LENGTH_LONG).show();
                 return;
             }
+            if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                Toast.makeText(this, "बुकिंग के लिए पहले ग्राहक OTP लॉगिन करें।", Toast.LENGTH_LONG).show();
+                startPhoneLogin("ग्राहक");
+                return;
+            }
+
             Map<String, Object> booking = new HashMap<>();
+            booking.put("customerUid", firebaseAuth.getCurrentUser().getUid());
             booking.put("customerName", n);
             booking.put("phone", ph);
             booking.put("address", addr);
@@ -564,15 +571,102 @@ public class MainActivity extends Activity {
         firebaseAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
-                        String message = role.equals("पंडित जी")
-                                ? "मोबाइल OTP सत्यापित हो गया। पंडित अकाउंट की अनुमति एडमिन द्वारा अलग से दी जाएगी।"
-                                : "मोबाइल OTP सत्यापित हो गया। आपका ग्राहक लॉगिन सफल है।";
-                        infoPage(role + " लॉगिन सफल", message);
+                        if (role.equals("ग्राहक")) {
+                            customerDashboard();
+                        } else {
+                            infoPage("पंडित जी लॉगिन सफल",
+                                    "मोबाइल OTP सत्यापित हो गया। पंडित अकाउंट की अनुमति एडमिन द्वारा अलग से दी जाएगी।");
+                        }
                     } else {
                         Toast.makeText(this, "OTP सत्यापन असफल: "
                                 + task.getException().getMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+
+    private void customerDashboard() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+            startPhoneLogin("ग्राहक");
+            return;
+        }
+
+        setup();
+        logo();
+        heading("ग्राहक डैशबोर्ड");
+        addParagraph("स्वागत है", "Shandilya Group में आपका स्वागत है। यहाँ से अपनी पूजा बुकिंग और जानकारी देख सकते हैं।");
+        button("नई पूजा बुक करें", () -> allPujas());
+        button("मेरी बुकिंग देखें", () -> myBookings());
+        button("मेरी प्रोफाइल", () -> customerProfile());
+        button("लॉगआउट", () -> {
+            firebaseAuth.signOut();
+            home();
+            Toast.makeText(this, "आप लॉगआउट हो गए हैं।", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void myBookings() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+            startPhoneLogin("ग्राहक");
+            return;
+        }
+        if (firestore == null) {
+            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String uid = firebaseAuth.getCurrentUser().getUid();
+        setup();
+        heading("मेरी पूजा बुकिंग");
+        addParagraph("बुकिंग", "आपकी बुकिंग लोड हो रही हैं...");
+
+        firestore.collection("bookings")
+                .whereEqualTo("customerUid", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    layout.removeAllViews();
+                    heading("मेरी पूजा बुकिंग");
+
+                    if (snapshot.isEmpty()) {
+                        addParagraph("अभी कोई बुकिंग नहीं", "नई पूजा बुक करने के लिए नीचे बटन दबाएँ।");
+                    } else {
+                        for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
+                            String puja = doc.getString("puja");
+                            String date = doc.getString("date");
+                            String time = doc.getString("time");
+                            String status = doc.getString("status");
+
+                            String details = "तारीख: " + (date == null ? "-" : date)
+                                    + "\nसमय: " + (time == null ? "-" : time)
+                                    + "\nस्थिति: " + (status == null ? "जानकारी उपलब्ध नहीं" : status);
+                            addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
+                        }
+                    }
+                    button("नई पूजा बुक करें", () -> allPujas());
+                    button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
+                })
+                .addOnFailureListener(error ->
+                        Toast.makeText(this, "बुकिंग नहीं खुलीं: " + error.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    private void customerProfile() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+            startPhoneLogin("ग्राहक");
+            return;
+        }
+
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        setup();
+        heading("मेरी प्रोफाइल");
+        String phone = user.getPhoneNumber() == null ? "उपलब्ध नहीं" : user.getPhoneNumber();
+        addParagraph("मोबाइल नंबर", phone);
+        addParagraph("अकाउंट", "मोबाइल OTP से सत्यापित");
+        button("लॉगआउट", () -> {
+            firebaseAuth.signOut();
+            home();
+            Toast.makeText(this, "आप लॉगआउट हो गए हैं।", Toast.LENGTH_SHORT).show();
+        });
+        button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
     }
 
     private void infoPage(String title, String message) {
