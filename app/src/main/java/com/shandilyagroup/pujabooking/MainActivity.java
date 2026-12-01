@@ -538,9 +538,12 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onVerificationFailed(com.google.firebase.FirebaseException e) {
-                        Toast.makeText(MainActivity.this,
-                                "OTP नहीं भेजा गया: " + e.getMessage(),
-                                Toast.LENGTH_LONG).show();
+                        String detail = e.getClass().getSimpleName() + ": " + e.getMessage();
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("Firebase OTP Error")
+                                .setMessage(detail)
+                                .setPositiveButton("ठीक है", null)
+                                .show();
                     }
 
                     @Override
