@@ -42,20 +42,34 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isAdmin();
 
       allow update: if
-        (isOwner(userId)
+        (
+          isOwner(userId)
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['lastLoginAt'])
-          && request.resource.data.lastLoginAt == request.time)
+          && request.resource.data.lastLoginAt == request.time
+        )
         ||
-        (isAdmin()
+        (
+          isAdmin()
           && resource.data.role == 'pandit'
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['approvalStatus', 'reviewedAt', 'reviewedBy'])
           && request.resource.data.approvalStatus in ['approved', 'rejected']
           && request.resource.data.reviewedBy == request.auth.uid
-          && request.resource.data.reviewedAt == request.time);
+          && request.resource.data.reviewedAt == request.time
+        );
 
       allow delete: if isAdmin();
+    }
+
+    match /panditAccounts/{panditId} {
+      allow read: if isOwner(panditId) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /panditAccounts/{panditId}/transactions/{transactionId} {
+      allow read: if isOwner(panditId) || isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
     match /bookings/{bookingId} {
@@ -73,7 +87,34 @@ service cloud.firestore {
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && resource.data.assignedPanditUid == request.auth.uid);
 
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        ||
+        (
+          signedIn()
+          && resource.data.assignedPanditUid == request.auth.uid
+          && resource.data.status in ['पंडित को भेजी गई', 'स्वीकृत']
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'statusUpdatedAt', 'completedAt'])
+          && request.resource.data.statusUpdatedAt == request.time
+          && (
+            (
+              resource.data.status == 'पंडित को भेजी गई'
+              && request.resource.data.status in [
+                'स्वीकृत', 'पंडित ने अस्वीकार किया'
+              ]
+              && !request.resource.data.diff(resource.data)
+                .affectedKeys().hasAny(['completedAt'])
+            )
+            ||
+            (
+              resource.data.status == 'स्वीकृत'
+              && request.resource.data.status == 'कार्य पूर्ण'
+              && request.resource.data.completedAt == request.time
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
     }
   }
 }

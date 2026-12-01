@@ -695,10 +695,109 @@ public class MainActivity extends Activity {
             return;
         }
 
-        infoPage("पंडित लॉगिन सफल",
-                "आपका पंडित अकाउंट स्वीकृत है। पंडित डैशबोर्ड अगला चरण है।");
+        panditDashboard();
     }
 
+
+
+    private void panditDashboard() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+            startPhoneLogin("पंडित");
+            return;
+        }
+        setup();
+        logo();
+        heading("पंडित डैशबोर्ड");
+        addParagraph("Shandilya Group", "अपनी पूजा बुकिंग और काम की स्थिति देखें।");
+        button("मेरी मिली हुई बुकिंग देखें", () -> panditBookings());
+        button("रिफ्रेश करें", () -> panditDashboard());
+        button("लॉगआउट", () -> {
+            firebaseAuth.signOut();
+            home();
+        });
+    }
+
+    private void panditBookings() {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "पंडित लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String uid = firebaseAuth.getCurrentUser().getUid();
+        setup();
+        logo();
+        heading("मेरी पूजा बुकिंग");
+        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
+
+        firestore.collection("bookings")
+                .whereEqualTo("assignedPanditUid", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("अभी कोई बुकिंग नहीं",
+                                "Admin द्वारा काम देने के बाद यहाँ दिखाई देगा।");
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        String id = doc.getId();
+                        String puja = doc.getString("puja");
+                        String date = doc.getString("date");
+                        String time = doc.getString("time");
+                        String address = doc.getString("address");
+                        String status = doc.getString("status");
+
+                        String details = "तारीख: " + (date == null ? "-" : date)
+                                + "\nसमय: " + (time == null ? "-" : time)
+                                + "\nपता: " + (address == null ? "-" : address)
+                                + "\nस्थिति: " + (status == null ? "-" : status);
+                        addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
+
+                        if ("पंडित को भेजी गई".equals(status)) {
+                            button("काम स्वीकार करें",
+                                    () -> updatePanditBookingStatus(id, "स्वीकृत"));
+                            button("काम अस्वीकार करें",
+                                    () -> updatePanditBookingStatus(id, "पंडित ने अस्वीकार किया"));
+                        } else if ("स्वीकृत".equals(status)) {
+                            button("काम पूरा हुआ",
+                                    () -> updatePanditBookingStatus(id, "कार्य पूर्ण"));
+                        }
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "बुकिंग नहीं खुलीं: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void updatePanditBookingStatus(String bookingId, String newStatus) {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "पंडित लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("status", newStatus);
+        changes.put("statusUpdatedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+        if ("कार्य पूर्ण".equals(newStatus)) {
+            changes.put("completedAt",
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
+        }
+
+        firestore.collection("bookings").document(bookingId).update(changes)
+                .addOnSuccessListener(v -> {
+                    Toast.makeText(this, "बुकिंग स्थिति अपडेट हो गई।",
+                            Toast.LENGTH_SHORT).show();
+                    panditBookings();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "स्थिति अपडेट नहीं हुई: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
 
     private void adminDashboard() {
         setup();
@@ -707,11 +806,614 @@ public class MainActivity extends Activity {
         addParagraph("Shandilya Group", "पंडितों की मंजूरी और पूजा बुकिंग प्रबंधन");
 
         button("लंबित पंडितों की सूची देखें", () -> pendingPandits());
+        button("नई बुकिंग देखें और पंडित को दें", () -> adminBookings());
+        button("पंडित कमाई और कंपनी हिसाब", () -> financeDashboard());
         button("रिफ्रेश करें", () -> adminDashboard());
         button("लॉगआउट", () -> {
             firebaseAuth.signOut();
             home();
         });
+    }
+
+    private void financeDashboard() {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        setup();
+        logo();
+        heading("पंडित कमाई और कंपनी हिसाब");
+        addParagraph("वित्तीय प्रबंधन",
+                "पूरी हुई बुकिंग की दक्षिणा और कंपनी कमीशन यहाँ दर्ज करें।");
+        addParagraph("कमीशन नियम", "डिफॉल्ट कंपनी कमीशन 20% है। हर बुकिंग में Admin इसे बदल सकता है।");
+        button("वापस डैशबोर्ड पर", () -> adminDashboard());
+        button("पंडित सैलरी / एडवांस प्रबंधन", () -> panditAccounts());
+
+        firestore.collection("bookings")
+                .whereEqualTo("status", "कार्य पूर्ण")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("अभी पूरी हुई बुकिंग नहीं है",
+                                "पंडित द्वारा काम पूरा करने के बाद बुकिंग यहाँ दिखाई देगी।");
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        String id = doc.getId();
+                        String puja = doc.getString("puja");
+                        String panditUid = doc.getString("assignedPanditUid");
+                        Long dakshina = doc.getLong("panditDakshina");
+                        Long company = doc.getLong("companyCommission");
+                        Long net = doc.getLong("panditNet");
+
+                        String details = "दक्षिणा: ₹" + (dakshina == null ? "अभी दर्ज नहीं" : dakshina)
+                                + "\nकंपनी कमीशन: ₹" + (company == null ? "-" : company)
+                                + "\nपंडित की कमाई: ₹" + (net == null ? "-" : net);
+
+                        addParagraph(puja == null ? "पूरी हुई पूजा" : puja, details);
+                        button("दक्षिणा और कमीशन दर्ज / बदलें",
+                                () -> openBookingFinanceIfCommission(id, panditUid, dakshina));
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "वित्तीय सूची नहीं मिली: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void panditAccounts() {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        setup();
+        logo();
+        heading("पंडित सैलरी / एडवांस प्रबंधन");
+        addParagraph("पंडितों का भुगतान मॉडल",
+                "हर पंडित के लिए मासिक सैलरी या कमीशन मॉडल चुनें।");
+        button("वापस वित्तीय डैशबोर्ड", () -> financeDashboard());
+
+        firestore.collection("users")
+                .whereEqualTo("role", "pandit")
+                .whereEqualTo("approvalStatus", "approved")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("कोई स्वीकृत पंडित नहीं",
+                                "पहले पंडित का रजिस्ट्रेशन और Admin approval पूरा करें।");
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        String uid = doc.getId();
+                        String phone = doc.getString("phone");
+                        addParagraph("पंडित: " + (phone == null ? uid : phone),
+                                "भुगतान का मॉडल चुनें।");
+
+                        button("मासिक सैलरी मॉडल सेट करें",
+                                () -> editPanditAccount(uid, phone, "salary"));
+                        button("कमीशन मॉडल सेट करें",
+                                () -> editPanditAccount(uid, phone, "commission"));
+                        button("सैलरी / भुगतान हिसाब देखें",
+                                () -> showPanditFinance(uid, phone));
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "पंडितों की सूची नहीं मिली: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void editPanditAccount(String uid, String phone, String employmentType) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(40, 12, 40, 4);
+
+        EditText salaryField = new EditText(this);
+        salaryField.setHint("मासिक सैलरी (₹)");
+        salaryField.setInputType(2);
+        form.addView(salaryField);
+
+        EditText percentField = new EditText(this);
+        percentField.setHint("कंपनी कमीशन प्रतिशत");
+        percentField.setInputType(2);
+        percentField.setText(String.valueOf(defaultPercent));
+        form.addView(percentField);
+
+        firestore.collection("panditAccounts").document(uid).get()
+                .addOnSuccessListener(oldDoc -> {
+                    Long oldSalary = oldDoc.getLong("monthlySalary");
+                    Long oldPercent = oldDoc.getLong("commissionPercent");
+                    if (oldSalary != null) salaryField.setText(String.valueOf(oldSalary));
+                    if (oldPercent != null) percentField.setText(String.valueOf(oldPercent));
+
+                    new AlertDialog.Builder(this)
+                            .setTitle(employmentType.equals("salary")
+                                    ? "मासिक सैलरी सेट करें" : "कमीशन मॉडल सेट करें")
+                            .setMessage("सैलरी मॉडल में मासिक वेतन भरें। कमीशन मॉडल में प्रतिशत भरें।")
+                            .setView(form)
+                            .setPositiveButton("सेव करें", (dialog, which) -> {
+                                try {
+                                    String salaryText = salaryField.getText().toString().trim();
+                                    String percentText = percentField.getText().toString().trim();
+                                    long salary = salaryText.isEmpty() ? 0
+                                            : Long.parseLong(salaryText);
+                                    int percent = Integer.parseInt(percentText);
+
+                                    if (salary < 0 || percent < 0 || percent > 100) {
+                                        Toast.makeText(this, "राशि और प्रतिशत सही भरें।",
+                                                Toast.LENGTH_LONG).show();
+                                        return;
+                                    }
+
+                                    Map<String, Object> account = new HashMap<>();
+                                    account.put("uid", uid);
+                                    account.put("phone", phone == null ? "" : phone);
+                                    account.put("employmentType", employmentType);
+                                    account.put("monthlySalary", salary);
+                                    account.put("commissionPercent", percent);
+                                    account.put("updatedAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+                                    account.put("updatedBy",
+                                            firebaseAuth.getCurrentUser().getUid());
+
+                                    firestore.collection("panditAccounts").document(uid)
+                                            .set(account,
+                                                    com.google.firebase.firestore.SetOptions.merge())
+                                            .addOnSuccessListener(v -> {
+                                                Toast.makeText(this, "पंडित का भुगतान मॉडल सेव हो गया।",
+                                                        Toast.LENGTH_LONG).show();
+                                                panditAccounts();
+                                            })
+                                            .addOnFailureListener(e -> Toast.makeText(this,
+                                                    "सेव नहीं हुआ: " + e.getMessage(),
+                                                    Toast.LENGTH_LONG).show());
+                                } catch (NumberFormatException e) {
+                                    Toast.makeText(this, "सही संख्या भरें।",
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            })
+                            .setNegativeButton("रद्द करें", null)
+                            .show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "पुराना हिसाब नहीं पढ़ सके: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void showPanditFinance(String uid, String phone) {
+        setup();
+        logo();
+        heading("पंडित भुगतान हिसाब");
+        button("वापस पंडित सूची", () -> panditAccounts());
+
+        firestore.collection("panditAccounts").document(uid).get()
+                .addOnSuccessListener(doc -> {
+                    if (!doc.exists()) {
+                        addParagraph("भुगतान मॉडल सेट नहीं है",
+                                "पहले इस पंडित का सैलरी या कमीशन मॉडल सेट करें।");
+                        return;
+                    }
+
+                    String type = doc.getString("employmentType");
+                    Long salary = doc.getLong("monthlySalary");
+                    Long paid = doc.getLong("salaryPaidTotal");
+                    Long advance = doc.getLong("advanceOutstanding");
+                    Long panditNetTotal = doc.getLong("panditNetEarnedTotal");
+                    Long companyCommissionTotal = doc.getLong("companyCommissionTotal");
+
+                    String model = "salary".equals(type) ? "मासिक सैलरी" : "कमीशन";
+                    addParagraph("भुगतान मॉडल: " + model,
+                            "मासिक सैलरी: ₹" + (salary == null ? 0 : salary)
+                                    + "\nअब तक सैलरी भुगतान: ₹" + (paid == null ? 0 : paid)
+                                    + "\nबाकी एडवांस: ₹" + (advance == null ? 0 : advance)
+                                    + "\nपंडित की कुल शुद्ध कमाई: ₹"
+                                    + (panditNetTotal == null ? 0 : panditNetTotal)
+                                    + "\nकंपनी का कुल कमीशन: ₹"
+                                    + (companyCommissionTotal == null ? 0 : companyCommissionTotal));
+
+                    if ("salary".equals(type)) {
+                        button("सैलरी भुगतान दर्ज करें",
+                                () -> addPanditTransaction(uid, phone, "salary"));
+                        button("एडवांस दर्ज करें",
+                                () -> addPanditTransaction(uid, phone, "advance"));
+                    }
+
+                    firestore.collection("panditAccounts").document(uid)
+                            .collection("transactions")
+                            .orderBy("createdAt",
+                                    com.google.firebase.firestore.Query.Direction.DESCENDING)
+                            .get()
+                            .addOnSuccessListener(history -> {
+                                addParagraph("भुगतान का इतिहास",
+                                        history.isEmpty() ? "अभी कोई लेन-देन दर्ज नहीं है।"
+                                                : "कुल रिकॉर्ड: " + history.size());
+
+                                for (com.google.firebase.firestore.DocumentSnapshot item
+                                        : history.getDocuments()) {
+                                    String transactionType = item.getString("type");
+                                    Long amount = item.getLong("amount");
+                                    String month = item.getString("month");
+                                    String note = item.getString("note");
+
+                                    addParagraph(
+                                            "salary".equals(transactionType)
+                                                    ? "सैलरी भुगतान" : "एडवांस",
+                                            "राशि: ₹" + (amount == null ? 0 : amount)
+                                                    + "\nमहीना: " + (month == null ? "-" : month)
+                                                    + "\nविवरण: " + (note == null ? "-" : note));
+                                }
+                            })
+                            .addOnFailureListener(e -> Toast.makeText(this,
+                                    "भुगतान इतिहास नहीं मिला: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "पंडित का हिसाब नहीं मिला: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void addPanditTransaction(String uid, String phone, String type) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(40, 12, 40, 4);
+
+        EditText amountField = new EditText(this);
+        amountField.setHint("रकम (₹)");
+        amountField.setInputType(2);
+        form.addView(amountField);
+
+        EditText monthField = new EditText(this);
+        monthField.setHint("महीना (जैसे December 2026)");
+        form.addView(monthField);
+
+        EditText noteField = new EditText(this);
+        noteField.setHint("विवरण / भुगतान का तरीका");
+        form.addView(noteField);
+
+        new AlertDialog.Builder(this)
+                .setTitle("salary".equals(type)
+                        ? "सैलरी भुगतान दर्ज करें" : "एडवांस दर्ज करें")
+                .setView(form)
+                .setPositiveButton("रिकॉर्ड सेव करें", (dialog, which) -> {
+                    try {
+                        long amount = Long.parseLong(
+                                amountField.getText().toString().trim());
+
+                        if (amount <= 0) {
+                            Toast.makeText(this, "रकम शून्य से अधिक भरें।",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        String month = monthField.getText().toString().trim();
+                        String note = noteField.getText().toString().trim();
+
+                        com.google.firebase.firestore.DocumentReference accountRef =
+                                firestore.collection("panditAccounts").document(uid);
+                        com.google.firebase.firestore.DocumentReference transactionRef =
+                                accountRef.collection("transactions").document();
+
+                        Map<String, Object> transaction = new HashMap<>();
+                        transaction.put("uid", uid);
+                        transaction.put("phone", phone == null ? "" : phone);
+                        transaction.put("type", type);
+                        transaction.put("amount", amount);
+                        transaction.put("month", month);
+                        transaction.put("note", note);
+                        transaction.put("createdAt",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+                        transaction.put("createdBy",
+                                firebaseAuth.getCurrentUser().getUid());
+
+                        Map<String, Object> accountUpdate = new HashMap<>();
+                        if ("salary".equals(type)) {
+                            accountUpdate.put("salaryPaidTotal",
+                                    com.google.firebase.firestore.FieldValue.increment(amount));
+                        } else {
+                            accountUpdate.put("advanceOutstanding",
+                                    com.google.firebase.firestore.FieldValue.increment(amount));
+                        }
+                        accountUpdate.put("updatedAt",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                        com.google.firebase.firestore.WriteBatch batch =
+                                firestore.batch();
+                        batch.set(transactionRef, transaction);
+                        batch.update(accountRef, accountUpdate);
+
+                        batch.commit()
+                                .addOnSuccessListener(v -> {
+                                    Toast.makeText(this, "भुगतान रिकॉर्ड सेव हो गया।",
+                                            Toast.LENGTH_LONG).show();
+                                    showPanditFinance(uid, phone);
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "रिकॉर्ड सेव नहीं हुआ: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show());
+
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "रकम सही अंकों में भरें।",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("रद्द करें", null)
+                .show();
+    }
+
+    private void openBookingFinanceIfCommission(
+            String bookingId, String panditUid, Long dakshina) {
+        if (panditUid == null || panditUid.trim().isEmpty()) {
+            Toast.makeText(this, "इस बुकिंग में पंडित नियुक्त नहीं है।",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        firestore.collection("panditAccounts").document(panditUid).get()
+                .addOnSuccessListener(account -> {
+                    if (!account.exists()) {
+                        Toast.makeText(this,
+                                "पहले इस पंडित का भुगतान मॉडल सेट करें।",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    String type = account.getString("employmentType");
+                    if ("salary".equals(type)) {
+                        Toast.makeText(this,
+                                "यह पंडित मासिक सैलरी मॉडल पर है। इस बुकिंग पर कमीशन नहीं लगेगा।",
+                                Toast.LENGTH_LONG).show();
+                    } else if ("commission".equals(type)) {
+                        Long savedPercent = account.getLong("commissionPercent");
+                        editBookingFinance(bookingId, panditUid, dakshina,
+                                savedPercent == null ? 20 : savedPercent.intValue());
+                    } else {
+                        Toast.makeText(this,
+                                "पंडित का भुगतान मॉडल सही सेट नहीं है।",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "भुगतान मॉडल जाँच नहीं सके: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void editBookingFinance(
+            String bookingId, String panditUid, Long oldDakshina, int defaultPercent) {
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(40, 12, 40, 4);
+
+        EditText dakshinaField = new EditText(this);
+        dakshinaField.setHint("पंडित की कुल दक्षिणा (₹)");
+        dakshinaField.setInputType(2);
+        if (oldDakshina != null) {
+            dakshinaField.setText(String.valueOf(oldDakshina));
+        }
+        form.addView(dakshinaField);
+
+        EditText percentField = new EditText(this);
+        percentField.setHint("कंपनी कमीशन प्रतिशत");
+        percentField.setInputType(2);
+        percentField.setText(String.valueOf(defaultPercent));
+        form.addView(percentField);
+
+        new AlertDialog.Builder(this)
+                .setTitle("दक्षिणा और कमीशन")
+                .setMessage("दक्षिणा और कमीशन प्रतिशत भरें।")
+                .setView(form)
+                .setPositiveButton("हिसाब सेव करें", (dialog, which) -> {
+                    try {
+                        long dakshina = Long.parseLong(
+                                dakshinaField.getText().toString().trim());
+                        int percent = Integer.parseInt(
+                                percentField.getText().toString().trim());
+
+                        if (dakshina < 0 || percent < 0 || percent > 100) {
+                            Toast.makeText(this,
+                                    "राशि सही भरें और कमीशन 0 से 100 के बीच रखें।",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        long commission = (dakshina * percent) / 100;
+                        long panditNet = dakshina - commission;
+
+                        com.google.firebase.firestore.DocumentReference bookingRef =
+                                firestore.collection("bookings").document(bookingId);
+                        com.google.firebase.firestore.DocumentReference accountRef =
+                                firestore.collection("panditAccounts").document(panditUid);
+
+                        firestore.runTransaction(
+                                (com.google.firebase.firestore.Transaction.Function<Void>) transaction -> {
+                                    com.google.firebase.firestore.DocumentSnapshot booking =
+                                            transaction.get(bookingRef);
+                                    com.google.firebase.firestore.DocumentSnapshot account =
+                                            transaction.get(accountRef);
+
+                                    if (!booking.exists() || !account.exists()) {
+                                        throw new IllegalStateException(
+                                                "बुकिंग या पंडित का खाता नहीं मिला।");
+                                    }
+
+                                    if (!"commission".equals(account.getString("employmentType"))) {
+                                        throw new IllegalStateException(
+                                                "पंडित का भुगतान मॉडल कमीशन नहीं है।");
+                                    }
+
+                                    Long oldNetValue = booking.getLong("panditNet");
+                                    Long oldCommissionValue = booking.getLong("companyCommission");
+                                    long oldNet = oldNetValue == null ? 0 : oldNetValue;
+                                    long oldCommission = oldCommissionValue == null
+                                            ? 0 : oldCommissionValue;
+
+                                    Long totalNetValue = account.getLong("panditNetEarnedTotal");
+                                    Long totalCommissionValue = account.getLong("companyCommissionTotal");
+                                    long totalNet = totalNetValue == null ? 0 : totalNetValue;
+                                    long totalCommission = totalCommissionValue == null
+                                            ? 0 : totalCommissionValue;
+
+                                    Map<String, Object> finance = new HashMap<>();
+                                    finance.put("panditDakshina", dakshina);
+                                    finance.put("commissionPercent", percent);
+                                    finance.put("companyCommission", commission);
+                                    finance.put("panditNet", panditNet);
+                                    finance.put("financeUpdatedAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+                                    finance.put("financeUpdatedBy",
+                                            firebaseAuth.getCurrentUser().getUid());
+
+                                    Map<String, Object> accountUpdate = new HashMap<>();
+                                    accountUpdate.put("panditNetEarnedTotal",
+                                            totalNet + panditNet - oldNet);
+                                    accountUpdate.put("companyCommissionTotal",
+                                            totalCommission + commission - oldCommission);
+                                    accountUpdate.put("updatedAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                                    transaction.update(bookingRef, finance);
+                                    transaction.update(accountRef, accountUpdate);
+                                    return null;
+                                })
+                                .addOnSuccessListener(v -> {
+                                    Toast.makeText(this,
+                                            "पंडित की कमाई और कंपनी कमीशन सेव हो गया।",
+                                            Toast.LENGTH_LONG).show();
+                                    financeDashboard();
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "हिसाब सेव नहीं हुआ: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show());
+
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this,
+                                "दक्षिणा और कमीशन सही अंकों में भरें।",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("रद्द करें", null)
+                .show();
+    }
+
+    private void adminBookings() {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        setup();
+        logo();
+        heading("नई पूजा बुकिंग");
+        addParagraph("बुकिंग प्रबंधन", "नई बुकिंग चुनें और उसके लिए मंजूर पंडित आवंटित करें।");
+        button("वापस डैशबोर्ड पर", () -> adminDashboard());
+
+        firestore.collection("bookings")
+                .whereEqualTo("status", "नई बुकिंग")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("नई बुकिंग नहीं है",
+                                "अभी कोई ऐसी बुकिंग नहीं है जिसे पंडित को देना हो।");
+                        return;
+                    }
+
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        String id = doc.getId();
+                        String puja = doc.getString("puja");
+                        String customer = doc.getString("customerName");
+                        String date = doc.getString("date");
+                        String time = doc.getString("time");
+                        String address = doc.getString("address");
+
+                        String details = "ग्राहक: " + (customer == null ? "-" : customer)
+                                + "\nतारीख: " + (date == null ? "-" : date)
+                                + "\nसमय: " + (time == null ? "-" : time)
+                                + "\nपता: " + (address == null ? "-" : address);
+
+                        addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
+                        button("इस बुकिंग के लिए पंडित चुनें",
+                                () -> selectPanditForBooking(id));
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "बुकिंग सूची नहीं मिली: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void selectPanditForBooking(String bookingId) {
+        firestore.collection("users")
+                .whereEqualTo("role", "pandit")
+                .whereEqualTo("approvalStatus", "approved")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        new AlertDialog.Builder(this)
+                                .setMessage("अभी कोई मंजूर पंडित उपलब्ध नहीं है।")
+                                .setPositiveButton("ठीक है", null)
+                                .show();
+                        return;
+                    }
+
+                    List<com.google.firebase.firestore.DocumentSnapshot> pandits =
+                            snapshot.getDocuments();
+                    String[] names = new String[pandits.size()];
+
+                    for (int i = 0; i < pandits.size(); i++) {
+                        String phone = pandits.get(i).getString("phone");
+                        names[i] = phone == null ? "पंडित " + (i + 1) : phone;
+                    }
+
+                    new AlertDialog.Builder(this)
+                            .setTitle("मंजूर पंडित चुनें")
+                            .setItems(names, (dialog, which) -> {
+                                com.google.firebase.firestore.DocumentSnapshot selected =
+                                        pandits.get(which);
+                                String phone = selected.getString("phone");
+                                assignBookingToPandit(
+                                        bookingId, selected.getId(), phone);
+                            })
+                            .setNegativeButton("रद्द करें", null)
+                            .show();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "पंडित सूची नहीं मिली: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+    }
+
+    private void assignBookingToPandit(
+            String bookingId, String panditUid, String panditPhone) {
+        if (firestore == null || firebaseAuth == null
+                || firebaseAuth.getCurrentUser() == null) {
+            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Map<String, Object> changes = new HashMap<>();
+        changes.put("assignedPanditUid", panditUid);
+        changes.put("assignedPanditPhone", panditPhone == null ? "" : panditPhone);
+        changes.put("status", "पंडित को भेजी गई");
+        changes.put("assignedAt",
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
+        changes.put("assignedBy", firebaseAuth.getCurrentUser().getUid());
+
+        firestore.collection("bookings").document(bookingId).update(changes)
+                .addOnSuccessListener(v -> {
+                    Toast.makeText(this, "बुकिंग पंडित को भेज दी गई।",
+                            Toast.LENGTH_LONG).show();
+                    adminBookings();
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "बुकिंग आवंटित नहीं हुई: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
     }
 
     private void pendingPandits() {
