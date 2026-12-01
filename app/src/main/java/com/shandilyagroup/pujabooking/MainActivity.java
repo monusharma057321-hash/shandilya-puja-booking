@@ -529,6 +529,7 @@ public class MainActivity extends Activity {
                 .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
                     @Override
                     public void onVerificationCompleted(PhoneAuthCredential credential) {
+                        android.util.Log.i("SG_OTP", "VERIFICATION_COMPLETED");
                         phoneVerifiedAutomatically = true;
                         if (otpDialog != null && otpDialog.isShowing()) {
                             otpDialog.dismiss();
@@ -538,6 +539,7 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onVerificationFailed(com.google.firebase.FirebaseException e) {
+                        android.util.Log.e("SG_OTP", "VERIFICATION_FAILED", e);
                         String detail = e.getClass().getSimpleName() + ": " + e.getMessage();
                         new AlertDialog.Builder(MainActivity.this)
                                 .setTitle("Firebase OTP Error")
@@ -549,6 +551,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void onCodeSent(String verificationId,
                             PhoneAuthProvider.ForceResendingToken token) {
+                        android.util.Log.i("SG_OTP", "CODE_SENT callback received");
                         if (!phoneVerifiedAutomatically) {
                             showOtpDialog(verificationId, role);
                         }
