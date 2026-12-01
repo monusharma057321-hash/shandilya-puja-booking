@@ -37,7 +37,7 @@ jobs:
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/shandilya-upload.jks" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD" --stacktrace
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
