@@ -1005,6 +1005,8 @@ public class MainActivity extends Activity {
                     Long salary = doc.getLong("monthlySalary");
                     Long paid = doc.getLong("salaryPaidTotal");
                     Long advance = doc.getLong("advanceOutstanding");
+                    Long advanceReturned = doc.getLong("advanceReturnedTotal");
+                    Long salaryAdvanceDeducted = doc.getLong("salaryAdvanceDeductedTotal");
                     Long panditNetTotal = doc.getLong("panditNetEarnedTotal");
                     Long companyCommissionTotal = doc.getLong("companyCommissionTotal");
 
@@ -1013,6 +1015,8 @@ public class MainActivity extends Activity {
                             "मासिक सैलरी: ₹" + (salary == null ? 0 : salary)
                                     + "\nअब तक सैलरी भुगतान: ₹" + (paid == null ? 0 : paid)
                                     + "\nबाकी एडवांस: ₹" + (advance == null ? 0 : advance)
+                                    + "\nकुल एडवांस वापसी: ₹" + (advanceReturned == null ? 0 : advanceReturned)
+                                    + "\nसैलरी से कुल एडवांस कटौती: ₹" + (salaryAdvanceDeducted == null ? 0 : salaryAdvanceDeducted)
                                     + "\nपंडित की कुल शुद्ध कमाई: ₹"
                                     + (panditNetTotal == null ? 0 : panditNetTotal)
                                     + "\nकंपनी का कुल कमीशन: ₹"
@@ -1023,6 +1027,11 @@ public class MainActivity extends Activity {
                                 () -> addPanditTransaction(uid, phone, "salary"));
                         button("एडवांस दर्ज करें",
                                 () -> addPanditTransaction(uid, phone, "advance"));
+                        button("एडवांस वापस प्राप्त करें",
+                                () -> recordAdvanceAdjustment(uid, phone, "advance_return"));
+                        button("सैलरी से एडवांस काटें",
+                                () -> recordAdvanceAdjustment(uid, phone, "advance_deduction"));
+
                     }
 
                     firestore.collection("panditAccounts").document(uid)
@@ -1043,8 +1052,10 @@ public class MainActivity extends Activity {
                                     String note = item.getString("note");
 
                                     addParagraph(
-                                            "salary".equals(transactionType)
-                                                    ? "सैलरी भुगतान" : "एडवांस",
+                                            "salary".equals(transactionType) ? "सैलरी भुगतान"
+                                                    : "advance_return".equals(transactionType) ? "एडवांस वापसी"
+                                                    : "advance_deduction".equals(transactionType) ? "सैलरी से एडवांस कटौती"
+                                                    : "एडवांस",
                                             "राशि: ₹" + (amount == null ? 0 : amount)
                                                     + "\nमहीना: " + (month == null ? "-" : month)
                                                     + "\nविवरण: " + (note == null ? "-" : note));
@@ -1136,6 +1147,121 @@ public class MainActivity extends Activity {
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
                                         "रिकॉर्ड सेव नहीं हुआ: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show());
+
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "रकम सही अंकों में भरें।",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("रद्द करें", null)
+                .show();
+    }
+
+
+    private void recordAdvanceAdjustment(String uid, String phone, String type) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(40, 12, 40, 4);
+
+        EditText amountField = new EditText(this);
+        amountField.setHint("रकम (₹)");
+        amountField.setInputType(2);
+        form.addView(amountField);
+
+        EditText monthField = new EditText(this);
+        monthField.setHint("महीना (जैसे December 2026)");
+        form.addView(monthField);
+
+        EditText noteField = new EditText(this);
+        noteField.setHint("विवरण / भुगतान का तरीका");
+        form.addView(noteField);
+
+        boolean isReturn = "advance_return".equals(type);
+
+        new AlertDialog.Builder(this)
+                .setTitle(isReturn ? "एडवांस वापसी दर्ज करें"
+                        : "सैलरी से एडवांस कटौती")
+                .setView(form)
+                .setPositiveButton("रिकॉर्ड सेव करें", (dialog, which) -> {
+                    try {
+                        long amount = Long.parseLong(
+                                amountField.getText().toString().trim());
+
+                        if (amount <= 0) {
+                            Toast.makeText(this, "रकम शून्य से अधिक भरें।",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        String month = monthField.getText().toString().trim();
+                        String note = noteField.getText().toString().trim();
+
+                        com.google.firebase.firestore.DocumentReference accountRef =
+                                firestore.collection("panditAccounts").document(uid);
+                        com.google.firebase.firestore.DocumentReference transactionRef =
+                                accountRef.collection("transactions").document();
+
+                        String adminUid = firebaseAuth.getCurrentUser().getUid();
+
+                        firestore.runTransaction(
+                                (com.google.firebase.firestore.Transaction.Function<Void>) transaction -> {
+                                    com.google.firebase.firestore.DocumentSnapshot account =
+                                            transaction.get(accountRef);
+
+                                    if (!account.exists()) {
+                                        throw new IllegalStateException(
+                                                "पंडित का खाता नहीं मिला।");
+                                    }
+
+                                    Long oldValue = account.getLong("advanceOutstanding");
+                                    long outstanding = oldValue == null ? 0 : oldValue;
+
+                                    if (amount > outstanding) {
+                                        throw new IllegalStateException(
+                                                "कटौती या वापसी बकाया एडवांस से अधिक नहीं हो सकती। बाकी: ₹"
+                                                        + outstanding);
+                                    }
+
+                                    Map<String, Object> transactionData = new HashMap<>();
+                                    transactionData.put("uid", uid);
+                                    transactionData.put("phone", phone == null ? "" : phone);
+                                    transactionData.put("type", type);
+                                    transactionData.put("amount", amount);
+                                    transactionData.put("month", month);
+                                    transactionData.put("note", note);
+                                    transactionData.put("createdAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+                                    transactionData.put("createdBy", adminUid);
+
+                                    Map<String, Object> accountUpdate = new HashMap<>();
+                                    accountUpdate.put("advanceOutstanding",
+                                            outstanding - amount);
+
+                                    if (isReturn) {
+                                        Long oldReturned = account.getLong("advanceReturnedTotal");
+                                        accountUpdate.put("advanceReturnedTotal",
+                                                (oldReturned == null ? 0 : oldReturned) + amount);
+                                    } else {
+                                        Long oldDeducted = account.getLong("salaryAdvanceDeductedTotal");
+                                        accountUpdate.put("salaryAdvanceDeductedTotal",
+                                                (oldDeducted == null ? 0 : oldDeducted) + amount);
+                                    }
+
+                                    accountUpdate.put("updatedAt",
+                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                                    transaction.set(transactionRef, transactionData);
+                                    transaction.update(accountRef, accountUpdate);
+                                    return null;
+                                })
+                                .addOnSuccessListener(v -> {
+                                    Toast.makeText(this, "एडवांस का हिसाब सेव हो गया।",
+                                            Toast.LENGTH_LONG).show();
+                                    showPanditFinance(uid, phone);
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "हिसाब सेव नहीं हुआ: " + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
 
                     } catch (NumberFormatException e) {
