@@ -17,6 +17,10 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import com.google.i18n.phonenumbers.NumberParseException;
+import com.google.i18n.phonenumbers.Phonenumber;
+import com.google.i18n.phonenumbers.PhoneNumberUtil;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.Map;
@@ -575,24 +579,92 @@ public class MainActivity extends Activity {
             return;
         }
 
+        PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
+        List<String> countryRegions = new ArrayList<>(phoneUtil.getSupportedRegions());
+
+        Collections.sort(countryRegions, (a, b) ->
+                new Locale("", a).getDisplayCountry(Locale.getDefault())
+                        .compareToIgnoreCase(
+                                new Locale("", b).getDisplayCountry(Locale.getDefault())));
+
+        List<String> countryLabels = new ArrayList<>();
+        List<String> validRegions = new ArrayList<>();
+
+        for (String region : countryRegions) {
+            int callingCode = phoneUtil.getCountryCodeForRegion(region);
+            if (callingCode > 0) {
+                String countryName = new Locale("", region).getDisplayCountry(Locale.getDefault());
+                countryLabels.add(countryName + " (+" + callingCode + ")");
+                validRegions.add(region);
+            }
+        }
+
+        LinearLayout inputLayout = new LinearLayout(this);
+        inputLayout.setOrientation(LinearLayout.VERTICAL);
+        inputLayout.setPadding(40, 12, 40, 8);
+
+        TextView countryLabel = new TextView(this);
+        countryLabel.setText("अपना देश चुनें");
+        inputLayout.addView(countryLabel);
+
+        Spinner countrySpinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, countryLabels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        countrySpinner.setAdapter(adapter);
+
+        int indiaIndex = validRegions.indexOf("IN");
+        if (indiaIndex >= 0) {
+            countrySpinner.setSelection(indiaIndex);
+        }
+        inputLayout.addView(countrySpinner);
+
+        TextView phoneLabel = new TextView(this);
+        phoneLabel.setText("मोबाइल नंबर (देश के कोड के बिना)");
+        inputLayout.addView(phoneLabel);
+
         EditText phoneInput = new EditText(this);
-        phoneInput.setHint("10 अंकों का मोबाइल नंबर");
+        phoneInput.setHint("मोबाइल नंबर डालें");
+        phoneInput.setSingleLine(true);
         phoneInput.setInputType(3);
         phoneInput.setTextSize(18);
+        inputLayout.addView(phoneInput);
 
         new AlertDialog.Builder(this)
                 .setTitle(role + " मोबाइल लॉगिन")
-                .setMessage("भारत का मोबाइल नंबर डालें।")
-                .setView(phoneInput)
+                .setMessage("अपना देश चुनें और मोबाइल नंबर डालें।")
+                .setView(inputLayout)
                 .setNegativeButton("रद्द करें", null)
                 .setPositiveButton("OTP भेजें", (dialog, which) -> {
-                    String number = phoneInput.getText().toString().trim();
-                    if (!number.matches("[6-9][0-9]{9}")) {
-                        Toast.makeText(this, "सही 10 अंकों का मोबाइल नंबर डालें।", Toast.LENGTH_LONG).show();
+                    String number = phoneInput.getText().toString().trim()
+                            .replaceAll("[^0-9]", "");
+                    int selectedPosition = countrySpinner.getSelectedItemPosition();
+
+                    if (selectedPosition < 0 || selectedPosition >= validRegions.size()) {
+                        Toast.makeText(this, "कृपया देश चुनें।", Toast.LENGTH_LONG).show();
                         return;
                     }
-                    sendPhoneOtp("+91" + number, role);
-                }).show();
+
+                    String region = validRegions.get(selectedPosition);
+
+                    try {
+                        Phonenumber.PhoneNumber parsedNumber = phoneUtil.parse(number, region);
+
+                        if (!phoneUtil.isValidNumber(parsedNumber)) {
+                            Toast.makeText(this, "इस देश के लिए मोबाइल नंबर सही नहीं है।",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        String internationalNumber = phoneUtil.format(
+                                parsedNumber, PhoneNumberUtil.PhoneNumberFormat.E164);
+                        sendPhoneOtp(internationalNumber, role);
+
+                    } catch (NumberParseException e) {
+                        Toast.makeText(this, "मोबाइल नंबर सही डालें।", Toast.LENGTH_LONG).show();
+                    }
+                })
+                .show();
     }
 
     private void sendPhoneOtp(String phoneNumber, String role) {

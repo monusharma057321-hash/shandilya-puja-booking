@@ -16,6 +16,7 @@ android {
 }
 
 dependencies {
+    implementation 'com.googlecode.libphonenumber:libphonenumber:9.0.44'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
 
