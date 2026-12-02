@@ -23,6 +23,7 @@ import java.util.Map;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.PhoneAuthProvider;
 import com.google.firebase.auth.PhoneAuthOptions;
@@ -41,6 +42,11 @@ public class MainActivity extends Activity {
     private String selectedDate = "";
     private String selectedTime = "";
     private FirebaseFirestore firestore;
+    private FirebaseStorage firebaseStorage;
+    private Uri selectedProfileImage;
+    private ImageView profilePhotoPreview;
+    private String profilePhotoRole = "";
+
     private FirebaseAuth firebaseAuth;
     private AlertDialog otpDialog;
     private boolean phoneVerifiedAutomatically = false;
@@ -78,6 +84,7 @@ public class MainActivity extends Activity {
                     ? FirebaseApp.initializeApp(this, options)
                     : FirebaseApp.getInstance();
             firestore = FirebaseFirestore.getInstance(app);
+            firebaseStorage = FirebaseStorage.getInstance(app);
             firebaseAuth = FirebaseAuth.getInstance(app);
         } catch (Exception e) {
             firestore = null;
@@ -218,81 +225,151 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> action.run());
     }
 
+
     private void home() {
         setup();
         logo();
 
-        TextView welcome = txt("आपकी पूजा, हमारी सेवा", 22, navy, true);
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(18), dp(24), dp(18), dp(24));
+        hero.setBackground(bg(navy, 22));
+        hero.setElevation(dp(4));
+
+        TextView welcome = txt("॥ शुभारंभ ॥", 17, gold, true);
         welcome.setGravity(Gravity.CENTER);
-        layout.addView(welcome);
+        hero.addView(welcome);
 
-        TextView detail = txt("गुरुग्राम और आसपास पूजा के लिए पंडित बुक करें", 14, Color.DKGRAY, false);
-        detail.setGravity(Gravity.CENTER);
-        detail.setPadding(0, 8, 0, 8);
-        layout.addView(detail);
+        TextView title = txt("आपकी आस्था, हमारी सेवा", 23, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(10), 0, dp(8));
+        hero.addView(title);
 
-        heading("हमारी सभी 40 पूजा सेवाएँ");
-        String current = "";
-        LinearLayout gridRow = null;
-        int col = 0;
+        TextView subtitle = txt(
+                "जन्म कुंडली  •  पूजा पाठ  •  योग्य पंडित सेवा",
+                13, gold, true);
+        subtitle.setGravity(Gravity.CENTER);
+        hero.addView(subtitle);
+
+        TextView location = txt("गुरुग्राम एवं आसपास पूजा बुकिंग", 13,
+                Color.WHITE, false);
+        location.setGravity(Gravity.CENTER);
+        location.setPadding(0, dp(12), 0, 0);
+        hero.addView(location);
+
+        LinearLayout.LayoutParams heroParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        heroParams.setMargins(0, 0, 0, dp(18));
+        layout.addView(hero, heroParams);
+
+        heading("पूजा की श्रेणियाँ");
+        TextView intro = txt("अपनी आवश्यकता के अनुसार पूजा चुनें", 14,
+                Color.DKGRAY, false);
+        intro.setGravity(Gravity.CENTER);
+        layout.addView(intro);
+
+        ArrayList<String> categories = new ArrayList<>();
         for (Puja p : pujas) {
-            if (!p.category.equals(current)) {
-                current = p.category;
-                TextView h = txt(current, 17, gold, true);
-                h.setPadding(4, 13, 4, 6);
-                layout.addView(h);
-                gridRow = null;
+            if (!categories.contains(p.category)) categories.add(p.category);
+        }
+
+        String[] symbols = {"🪔", "🙏", "🌺", "🔱", "🏠", "📿", "🌞", "🕉️"};
+
+        LinearLayout row = null;
+        int col = 0;
+        for (int i = 0; i < categories.size(); i++) {
+            if (row == null || col == 2) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                layout.addView(row);
                 col = 0;
             }
-            if (gridRow == null || col == 3) {
-                gridRow = new LinearLayout(this);
-                gridRow.setOrientation(LinearLayout.HORIZONTAL);
-                gridRow.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-                rowParams.setMargins(0, dp(2), 0, dp(2));
-                layout.addView(gridRow, rowParams);
-                col = 0;
+
+            final String category = categories.get(i);
+            int count = 0;
+            for (Puja p : pujas) {
+                if (p.category.equals(category)) count++;
             }
+
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(4), dp(10), dp(4), dp(10));
-            card.setMinimumHeight(dp(104));
-            card.setBackground(bg(Color.rgb(255, 253, 247), 13));
-            TextView lamp = txt("🪔", 23, gold, true);
-            lamp.setGravity(Gravity.CENTER);
-            TextView name = txt(p.name, 12, navy, true);
+            card.setPadding(dp(8), dp(14), dp(8), dp(14));
+            card.setMinimumHeight(dp(125));
+            card.setBackground(bg(Color.rgb(255, 253, 247), 18));
+            card.setElevation(dp(3));
+
+            TextView icon = txt(symbols[i % symbols.length], 29, gold, true);
+            icon.setGravity(Gravity.CENTER);
+            card.addView(icon);
+
+            TextView name = txt(category, 15, navy, true);
             name.setGravity(Gravity.CENTER);
-            name.setMaxLines(2);
-            card.addView(lamp);
+            name.setPadding(0, dp(7), 0, dp(4));
             card.addView(name);
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, -2, 1f);
-            cardParams.setMargins(dp(3), dp(3), dp(3), dp(3));
-            gridRow.addView(card, cardParams);
-            card.setOnClickListener(v -> pujaDetails(p.name));
+
+            TextView total = txt(count + " पूजा सेवाएँ  ›", 12,
+                    Color.rgb(130, 95, 35), true);
+            total.setGravity(Gravity.CENTER);
+            card.addView(total);
+
+            LinearLayout.LayoutParams cp =
+                    new LinearLayout.LayoutParams(0, -2, 1f);
+            cp.setMargins(dp(4), dp(6), dp(4), dp(6));
+            row.addView(card, cp);
+
+            card.setOnClickListener(v -> openPujaCategory(category));
             col++;
         }
-        if (gridRow != null && col > 0 && col < 3) {
-            while (col < 3) {
-                View spacer = new View(this);
-                gridRow.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
-                col++;
-            }
+
+        if (row != null && col == 1) {
+            View spacer = new View(this);
+            row.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
         }
 
-        heading("लॉगिन");
+        button("सभी पूजा सेवाएँ देखें  ›", () -> allPujas());
+
+        heading("Shandilya Group से जुड़ें");
+
         LinearLayout logins = new LinearLayout(this);
         logins.setOrientation(LinearLayout.HORIZONTAL);
         logins.setGravity(Gravity.CENTER);
         layout.addView(logins);
-        addLoginTile(logins, "ग्राहक", "👤", () -> startPhoneLogin("ग्राहक"), Color.rgb(20, 75, 145));
-        addLoginTile(logins, "पंडित जी", "🙏", () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
-        addLoginTile(logins, "एडमिन", "⚙", () -> startPhoneLogin("एडमिन"), Color.rgb(25, 120, 65));
 
-        TextView footer = txt("SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥", 13, gold, true);
+        addLoginTile(logins, "ग्राहक", "👤",
+                () -> startPhoneLogin("ग्राहक"), Color.rgb(20, 75, 145));
+        addLoginTile(logins, "पंडित जी", "🙏",
+                () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
+        addLoginTile(logins, "एडमिन", "⚙",
+                () -> startPhoneLogin("एडमिन"), Color.rgb(25, 100, 65));
+
+        TextView footer = txt(
+                "SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥",
+                13, gold, true);
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, 22, 0, 8);
+        footer.setPadding(0, dp(25), 0, dp(12));
         layout.addView(footer);
+    }
+
+    private void openPujaCategory(String category) {
+        setup();
+        logo();
+        heading(category);
+
+        TextView intro = txt("इस श्रेणी की पूजा सेवाएँ चुनें", 14,
+                Color.DKGRAY, false);
+        intro.setGravity(Gravity.CENTER);
+        layout.addView(intro);
+
+        for (Puja p : pujas) {
+            if (p.category.equals(category)) {
+                serviceButton(p.name);
+            }
+        }
+
+        button("सभी पूजा श्रेणियाँ", () -> home());
     }
 
     private int dp(int value) {
@@ -710,11 +787,282 @@ public class MainActivity extends Activity {
         heading("पंडित डैशबोर्ड");
         addParagraph("Shandilya Group", "अपनी पूजा बुकिंग और काम की स्थिति देखें।");
         button("मेरी मिली हुई बुकिंग देखें", () -> panditBookings());
+        button("मेरी उपलब्धता (तारीख और समय)", () -> panditAvailability());
         button("रिफ्रेश करें", () -> panditDashboard());
         button("लॉगआउट", () -> {
             firebaseAuth.signOut();
             home();
         });
+    }
+
+
+
+    private void panditAvailability() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null || firestore == null) {
+            Toast.makeText(this, "पहले पंडित लॉगिन करें।", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String uid = firebaseAuth.getCurrentUser().getUid();
+        final String[] date = {""};
+        final String[] time = {""};
+
+        setup();
+        logo();
+        heading("मेरी उपलब्धता");
+        addParagraph("पंडित जी", "अपनी खाली तारीख और पूजा का समय यहाँ जोड़ें।");
+
+        button("तारीख चुनें", () -> {
+            Calendar c = Calendar.getInstance();
+            new DatePickerDialog(this, (view, year, month, day) -> {
+                date[0] = String.format(Locale.US, "%02d-%02d-%04d",
+                        day, month + 1, year);
+                Toast.makeText(this, "तारीख: " + date[0], Toast.LENGTH_SHORT).show();
+            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH)).show();
+        });
+
+        button("समय चुनें", () -> {
+            Calendar c = Calendar.getInstance();
+            new TimePickerDialog(this, (view, hour, minute) -> {
+                time[0] = String.format(Locale.US, "%02d:%02d", hour, minute);
+                Toast.makeText(this, "समय: " + time[0], Toast.LENGTH_SHORT).show();
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+        });
+
+        button("उपलब्ध समय सेव करें", () -> {
+            if (date[0].isEmpty() || time[0].isEmpty()) {
+                Toast.makeText(this, "पहले तारीख और समय चुनें।", Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            String dateKey = date[0].substring(6) + date[0].substring(3, 5)
+                    + date[0].substring(0, 2);
+            String timeKey = time[0].replace(":", "");
+            String slotId = uid + "_" + dateKey + "_" + timeKey;
+
+            Map<String, Object> slot = new HashMap<>();
+            slot.put("panditUid", uid);
+            slot.put("date", date[0]);
+            slot.put("time", time[0]);
+            slot.put("status", "open");
+            slot.put("timezone", "Asia/Kolkata");
+            slot.put("createdAt",
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            firestore.collection("availability").document(slotId)
+                    .get()
+                    .addOnSuccessListener(doc -> {
+                        if (doc.exists()) {
+                            Toast.makeText(this, "यह समय पहले से जोड़ा हुआ है।",
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        firestore.collection("availability").document(slotId)
+                                .set(slot)
+                                .addOnSuccessListener(v -> {
+                                    Toast.makeText(this, "उपलब्ध समय सेव हो गया।",
+                                            Toast.LENGTH_LONG).show();
+                                    panditAvailability();
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "सेव नहीं हुआ: " + e.getMessage(),
+                                        Toast.LENGTH_LONG).show());
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "जाँच नहीं हो सकी: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show());
+        });
+
+        heading("मेरे जोड़े गए समय");
+        firestore.collection("availability")
+                .whereEqualTo("panditUid", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    if (snapshot.isEmpty()) {
+                        addParagraph("अभी कोई समय नहीं", "ऊपर से अपनी उपलब्ध तारीख और समय जोड़ें।");
+                        return;
+                    }
+                    for (com.google.firebase.firestore.DocumentSnapshot doc
+                            : snapshot.getDocuments()) {
+                        addParagraph(doc.getString("date"),
+                                "समय: " + doc.getString("time")
+                                + "\nस्थिति: " + doc.getString("status"));
+                    }
+                })
+                .addOnFailureListener(e -> Toast.makeText(this,
+                        "उपलब्ध समय लोड नहीं हुए: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show());
+
+        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
+    }
+
+
+    private void panditProfile() {
+        if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+            startPhoneLogin("पंडित");
+            return;
+        }
+
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        String uid = user.getUid();
+        selectedProfileImage = null;
+
+        setup();
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(18), dp(22), dp(18), dp(22));
+        hero.setBackground(bg(navy, 22));
+        hero.setElevation(dp(4));
+
+        TextView emblem = txt("🙏", 36, gold, true);
+        emblem.setGravity(Gravity.CENTER);
+        hero.addView(emblem);
+
+        TextView title = txt("पंडित जी की प्रोफाइल", 23, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(8), 0, dp(5));
+        hero.addView(title);
+
+        TextView subtitle = txt("SHANDILYA GROUP • PANDIT PROFILE",
+                11, gold, true);
+        subtitle.setGravity(Gravity.CENTER);
+        hero.addView(subtitle);
+
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.setMargins(0, 0, 0, dp(18));
+        layout.addView(hero, hp);
+
+        LinearLayout photoCard = new LinearLayout(this);
+        photoCard.setOrientation(LinearLayout.VERTICAL);
+        photoCard.setGravity(Gravity.CENTER);
+        photoCard.setPadding(dp(12), dp(15), dp(12), dp(15));
+        photoCard.setBackground(bg(Color.WHITE, 18));
+        photoCard.setElevation(dp(2));
+
+        profilePhotoPreview = new ImageView(this);
+        profilePhotoPreview.setImageResource(android.R.drawable.ic_menu_camera);
+        profilePhotoPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        profilePhotoPreview.setBackground(bg(Color.rgb(245, 232, 199), 100));
+        profilePhotoPreview.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        LinearLayout.LayoutParams photoParams =
+                new LinearLayout.LayoutParams(dp(116), dp(116));
+        photoParams.gravity = Gravity.CENTER;
+        photoCard.addView(profilePhotoPreview, photoParams);
+
+        TextView photoLabel = txt("अपनी प्रोफाइल फोटो लगाएँ",
+                14, navy, true);
+        photoLabel.setGravity(Gravity.CENTER);
+        photoLabel.setPadding(0, dp(10), 0, dp(3));
+        photoCard.addView(photoLabel);
+
+        TextView phoneLabel = txt(
+                user.getPhoneNumber() == null
+                        ? "OTP सत्यापित मोबाइल उपलब्ध नहीं"
+                        : "✓  " + user.getPhoneNumber(),
+                13, Color.rgb(40, 115, 75), true);
+        phoneLabel.setGravity(Gravity.CENTER);
+        photoCard.addView(phoneLabel);
+
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.setMargins(0, 0, 0, dp(14));
+        layout.addView(photoCard, pp);
+
+        button("गैलरी से फोटो चुनें", () -> chooseProfilePhoto("pandit"));
+
+        heading("01  •  व्यक्तिगत जानकारी");
+        addParagraph("पूरा नाम", "अपना सही नाम लिखें।");
+        EditText name = field("पंडित जी का पूरा नाम", 1);
+        addParagraph("ईमेल पता", "ईमेल देना वैकल्पिक है।");
+        EditText email = field("ईमेल (वैकल्पिक)", 33);
+
+        heading("02  •  अनुभव और कार्यक्षेत्र");
+        addParagraph("पूजा-पाठ का अनुभव", "आप कितने वर्षों से पूजा करा रहे हैं?");
+        EditText experience = field("अनुभव (वर्षों में)", 2);
+
+        addParagraph("शहर", "जहाँ आप पूजा सेवा देना चाहते हैं।");
+        EditText city = field("शहर का नाम", 1);
+
+        heading("03  •  विशेषज्ञता और परिचय");
+        EditText bio = field("अपनी विशेषज्ञता, पूजा विधि और अनुभव का परिचय लिखें", 1);
+        bio.setMinLines(4);
+        bio.setGravity(Gravity.TOP | Gravity.START);
+
+        LinearLayout saveCard = new LinearLayout(this);
+        saveCard.setOrientation(LinearLayout.VERTICAL);
+        saveCard.setPadding(dp(12), dp(12), dp(12), dp(12));
+        saveCard.setBackground(bg(Color.rgb(255, 253, 247), 18));
+        saveCard.setElevation(dp(2));
+
+        TextView note = txt(
+                "आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।",
+                12, Color.DKGRAY, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, dp(4), 0, dp(10));
+        saveCard.addView(note);
+
+        Button save = new Button(this);
+        save.setText("प्रोफाइल सेव करें");
+        save.setTextSize(16);
+        save.setAllCaps(false);
+        save.setTypeface(null, Typeface.BOLD);
+        save.setTextColor(navy);
+        save.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(gold));
+        saveCard.addView(save, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.setMargins(0, dp(16), 0, dp(12));
+        layout.addView(saveCard, sp);
+
+        save.setOnClickListener(v -> {
+            String fullName = name.getText().toString().trim();
+            if (fullName.length() < 2) {
+                name.setError("कम से कम 2 अक्षर का नाम लिखें");
+                return;
+            }
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("uid", uid);
+            data.put("name", fullName);
+            data.put("email", email.getText().toString().trim());
+            data.put("experience", experience.getText().toString().trim());
+            data.put("city", city.getText().toString().trim());
+            data.put("bio", bio.getText().toString().trim());
+
+            save.setEnabled(false);
+            uploadProfilePhoto("panditProfiles", uid, data, () -> save.setEnabled(true));
+        });
+
+        if (firestore != null) {
+            firestore.collection("panditProfiles").document(uid)
+                    .get()
+                    .addOnSuccessListener(doc -> {
+                        if (doc.exists()) {
+                            name.setText(doc.getString("name"));
+                            email.setText(doc.getString("email"));
+                            experience.setText(doc.getString("experience"));
+                            city.setText(doc.getString("city"));
+                            bio.setText(doc.getString("bio"));
+
+                            String photoUrl = doc.getString("photoUrl");
+                            if (photoUrl != null && !photoUrl.isEmpty()) {
+                                photoLabel.setText("प्रोफाइल फोटो");
+                                loadSavedProfilePhoto(photoUrl);
+                            }
+                        }
+                    })
+                    .addOnFailureListener(e ->
+                            Toast.makeText(this,
+                                    "प्रोफाइल लोड नहीं हुई: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+        }
+
+        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
     }
 
     private void panditBookings() {
@@ -1671,6 +2019,8 @@ public class MainActivity extends Activity {
                         Toast.makeText(this, "बुकिंग नहीं खुलीं: " + error.getMessage(), Toast.LENGTH_LONG).show());
     }
 
+
+
     private void customerProfile() {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
             startPhoneLogin("ग्राहक");
@@ -1678,17 +2028,173 @@ public class MainActivity extends Activity {
         }
 
         FirebaseUser user = firebaseAuth.getCurrentUser();
+        String uid = user.getUid();
+        selectedProfileImage = null;
+
         setup();
-        heading("मेरी प्रोफाइल");
-        String phone = user.getPhoneNumber() == null ? "उपलब्ध नहीं" : user.getPhoneNumber();
-        addParagraph("मोबाइल नंबर", phone);
-        addParagraph("अकाउंट", "मोबाइल OTP से सत्यापित");
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(18), dp(22), dp(18), dp(22));
+        hero.setBackground(bg(navy, 22));
+        hero.setElevation(dp(4));
+
+        TextView emblem = txt("🙏", 36, gold, true);
+        emblem.setGravity(Gravity.CENTER);
+        hero.addView(emblem);
+
+        TextView title = txt("आपकी ग्राहक प्रोफाइल", 23, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, dp(8), 0, dp(5));
+        hero.addView(title);
+
+        TextView subtitle = txt("SHANDILYA GROUP • CUSTOMER PROFILE",
+                11, gold, true);
+        subtitle.setGravity(Gravity.CENTER);
+        hero.addView(subtitle);
+
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.setMargins(0, 0, 0, dp(18));
+        layout.addView(hero, hp);
+
+        LinearLayout photoCard = new LinearLayout(this);
+        photoCard.setOrientation(LinearLayout.VERTICAL);
+        photoCard.setGravity(Gravity.CENTER);
+        photoCard.setPadding(dp(12), dp(15), dp(12), dp(15));
+        photoCard.setBackground(bg(Color.WHITE, 18));
+        photoCard.setElevation(dp(2));
+
+        profilePhotoPreview = new ImageView(this);
+        profilePhotoPreview.setImageResource(android.R.drawable.ic_menu_camera);
+        profilePhotoPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        profilePhotoPreview.setBackground(bg(Color.rgb(245, 232, 199), 100));
+        profilePhotoPreview.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        LinearLayout.LayoutParams photoParams =
+                new LinearLayout.LayoutParams(dp(116), dp(116));
+        photoParams.gravity = Gravity.CENTER;
+        photoCard.addView(profilePhotoPreview, photoParams);
+
+        TextView photoLabel = txt("अपनी प्रोफाइल फोटो लगाएँ", 14, navy, true);
+        photoLabel.setGravity(Gravity.CENTER);
+        photoLabel.setPadding(0, dp(10), 0, dp(3));
+        photoCard.addView(photoLabel);
+
+        String phone = user.getPhoneNumber() == null
+                ? "मोबाइल नंबर उपलब्ध नहीं"
+                : user.getPhoneNumber();
+
+        TextView phoneLabel = txt("✓ OTP सत्यापित मोबाइल: " + phone,
+                13, Color.rgb(40, 115, 75), true);
+        phoneLabel.setGravity(Gravity.CENTER);
+        photoCard.addView(phoneLabel);
+
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.setMargins(0, 0, 0, dp(14));
+        layout.addView(photoCard, pp);
+
+        button("गैलरी से फोटो चुनें", () -> chooseProfilePhoto("customer"));
+
+        heading("01  •  व्यक्तिगत जानकारी");
+        addParagraph("पूरा नाम", "अपना सही नाम लिखें।");
+        EditText name = field("आपका पूरा नाम", 1);
+
+        addParagraph("ईमेल पता", "ईमेल देना वैकल्पिक है।");
+        EditText email = field("ईमेल (वैकल्पिक)", 33);
+
+        heading("02  •  पता और स्थान");
+        addParagraph("पूरा पता", "मकान नंबर, गली और क्षेत्र लिखें।");
+        EditText address = field("मकान नंबर, गली, क्षेत्र", 1);
+        address.setMinLines(2);
+        address.setGravity(Gravity.TOP | Gravity.START);
+
+        EditText city = field("शहर का नाम", 1);
+        EditText pincode = field("6 अंकों का पिन कोड", 2);
+        pincode.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(6)
+        });
+
+        LinearLayout saveCard = new LinearLayout(this);
+        saveCard.setOrientation(LinearLayout.VERTICAL);
+        saveCard.setPadding(dp(12), dp(12), dp(12), dp(12));
+        saveCard.setBackground(bg(Color.rgb(255, 253, 247), 18));
+        saveCard.setElevation(dp(2));
+
+        TextView note = txt(
+                "आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।",
+                12, Color.DKGRAY, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(0, dp(4), 0, dp(10));
+        saveCard.addView(note);
+
+        Button save = new Button(this);
+        save.setText("प्रोफाइल सेव करें");
+        save.setTextSize(16);
+        save.setAllCaps(false);
+        save.setTypeface(null, Typeface.BOLD);
+        save.setTextColor(navy);
+        save.setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(gold));
+        saveCard.addView(save, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.setMargins(0, dp(16), 0, dp(12));
+        layout.addView(saveCard, sp);
+
+        save.setOnClickListener(v -> {
+            String fullName = name.getText().toString().trim();
+            if (fullName.length() < 2) {
+                name.setError("कम से कम 2 अक्षर का नाम लिखें");
+                return;
+            }
+
+            String pin = pincode.getText().toString().trim();
+            if (!pin.isEmpty() && pin.length() != 6) {
+                pincode.setError("6 अंकों का पिन कोड लिखें");
+                return;
+            }
+
+            Map<String, Object> data = new HashMap<>();
+            data.put("name", fullName);
+            data.put("email", email.getText().toString().trim());
+            data.put("address", address.getText().toString().trim());
+            data.put("city", city.getText().toString().trim());
+            data.put("pincode", pin);
+
+            save.setEnabled(false);
+            uploadProfilePhoto("customerProfiles", uid, data, () -> save.setEnabled(true));
+        });
+
+        if (firestore != null) {
+            firestore.collection("customerProfiles").document(uid)
+                    .get()
+                    .addOnSuccessListener(doc -> {
+                        if (doc.exists()) {
+                            name.setText(doc.getString("name"));
+                            email.setText(doc.getString("email"));
+                            address.setText(doc.getString("address"));
+                            city.setText(doc.getString("city"));
+                            pincode.setText(doc.getString("pincode"));
+
+                            String photoUrl = doc.getString("photoUrl");
+                            if (photoUrl != null && !photoUrl.isEmpty()) {
+                                photoLabel.setText("प्रोफाइल फोटो");
+                                loadSavedProfilePhoto(photoUrl);
+                            }
+                        }
+                    })
+                    .addOnFailureListener(e ->
+                            Toast.makeText(this,
+                                    "प्रोफाइल लोड नहीं हुई: " + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
+        }
+
+        button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
         button("लॉगआउट", () -> {
             firebaseAuth.signOut();
             home();
-            Toast.makeText(this, "आप लॉगआउट हो गए हैं।", Toast.LENGTH_SHORT).show();
         });
-        button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
     }
 
     private void infoPage(String title, String message) {
@@ -1696,6 +2202,131 @@ public class MainActivity extends Activity {
         heading(title);
         addParagraph("जानकारी", message);
         button("होम पर वापस जाएँ", () -> home());
+    }
+
+
+
+
+    private void saveProfileRecord(String collection, String uid,
+                                   Map<String, Object> data, Runnable onComplete) {
+        if (firestore == null) {
+            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            onComplete.run();
+            return;
+        }
+
+        com.google.firebase.firestore.DocumentReference doc =
+                firestore.collection(collection).document(uid);
+
+        doc.get().addOnSuccessListener(snapshot -> {
+            if (!snapshot.exists()) {
+                data.put("uid", uid);
+                data.put("createdAt",
+                        com.google.firebase.firestore.FieldValue.serverTimestamp());
+            }
+
+            data.put("updatedAt",
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+            doc.set(data, com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener(v -> {
+                        Toast.makeText(this, "प्रोफाइल सेव हो गई।",
+                                Toast.LENGTH_LONG).show();
+                        onComplete.run();
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(this, "सेव नहीं हुई: " + e.getMessage(),
+                                Toast.LENGTH_LONG).show();
+                        onComplete.run();
+                    });
+        }).addOnFailureListener(e -> {
+            Toast.makeText(this, "प्रोफाइल नहीं खुली: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+            onComplete.run();
+        });
+    }
+
+    private void uploadProfilePhoto(String collection, String uid,
+                                    Map<String, Object> data, Runnable onComplete) {
+        if (selectedProfileImage == null) {
+            saveProfileRecord(collection, uid, data, onComplete);
+            return;
+        }
+
+        if (firebaseStorage == null) {
+            Toast.makeText(this, "Firebase Storage उपलब्ध नहीं है।",
+                    Toast.LENGTH_LONG).show();
+            onComplete.run();
+            return;
+        }
+
+        String roleFolder = collection.equals("panditProfiles")
+                ? "panditProfiles" : "customerProfiles";
+
+        com.google.firebase.storage.StorageReference photoRef =
+                firebaseStorage.getReference()
+                        .child(roleFolder + "/" + uid + "/profile.jpg");
+
+        photoRef.putFile(selectedProfileImage)
+                .addOnSuccessListener(task ->
+                        photoRef.getDownloadUrl()
+                                .addOnSuccessListener(url -> {
+                                    data.put("photoUrl", url.toString());
+                                    selectedProfileImage = null;
+                                    saveProfileRecord(collection, uid, data, onComplete);
+                                })
+                                .addOnFailureListener(e -> {
+                                    Toast.makeText(this, "फोटो लिंक नहीं मिला: "
+                                            + e.getMessage(), Toast.LENGTH_LONG).show();
+                                    onComplete.run();
+                                }))
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "फोटो अपलोड नहीं हुई: "
+                            + e.getMessage(), Toast.LENGTH_LONG).show();
+                    onComplete.run();
+                });
+    }
+
+    private void loadSavedProfilePhoto(String photoUrl) {
+        if (firebaseStorage == null || profilePhotoPreview == null) return;
+
+        firebaseStorage.getReferenceFromUrl(photoUrl)
+                .getBytes(5 * 1024 * 1024)
+                .addOnSuccessListener(bytes -> {
+                    if (profilePhotoPreview != null) {
+                        android.graphics.Bitmap bitmap =
+                                android.graphics.BitmapFactory.decodeByteArray(
+                                        bytes, 0, bytes.length);
+                        if (bitmap != null) {
+                            profilePhotoPreview.setImageBitmap(bitmap);
+                            profilePhotoPreview.setPadding(0, 0, 0, 0);
+                        }
+                    }
+                })
+                .addOnFailureListener(e ->
+                        android.util.Log.e("ProfilePhoto",
+                                "Saved profile photo load failed", e));
+    }
+
+    private void chooseProfilePhoto(String role) {
+        profilePhotoRole = role;
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("image/*");
+        startActivityForResult(Intent.createChooser(intent, "प्रोफाइल फोटो चुनें"), 501);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 501 && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            selectedProfileImage = data.getData();
+            if (profilePhotoPreview != null) {
+                profilePhotoPreview.setImageURI(selectedProfileImage);
+            }
+            Toast.makeText(this, "फोटो चुन ली गई है। सेव करने पर अपलोड होगी।",
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
