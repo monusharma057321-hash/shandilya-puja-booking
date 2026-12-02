@@ -787,6 +787,7 @@ public class MainActivity extends Activity {
         heading("पंडित डैशबोर्ड");
         addParagraph("Shandilya Group", "अपनी पूजा बुकिंग और काम की स्थिति देखें।");
         button("मेरी मिली हुई बुकिंग देखें", () -> panditBookings());
+        button("मेरी प्रोफाइल बनाएँ / अपडेट करें", () -> panditProfile());
         button("मेरी उपलब्धता (तारीख और समय)", () -> panditAvailability());
         button("रिफ्रेश करें", () -> panditDashboard());
         button("लॉगआउट", () -> {
