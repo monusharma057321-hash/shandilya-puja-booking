@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         appLanguage = getSharedPreferences("app_settings", MODE_PRIVATE).getString("language", "hi");
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         initFirebase();
         addPujas();
         home();
@@ -238,6 +238,16 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(cream);
+
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(
+                    v.getPaddingLeft(),
+                    insets.getSystemWindowInsetTop(),
+                    v.getPaddingRight(),
+                    insets.getSystemWindowInsetBottom()
+            );
+            return insets;
+        });
 
         TextView languageBar = txt(
                 isEnglish() ? "🌐 Language: English  ▼" : "🌐 भाषा: हिन्दी  ▼",
