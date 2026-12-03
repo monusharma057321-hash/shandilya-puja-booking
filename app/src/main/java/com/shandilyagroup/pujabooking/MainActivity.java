@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private final int cream = Color.rgb(250, 247, 239);
     private final String bookingPhone = "917357299479";
     private LinearLayout layout;
+    private String appLanguage = "hi";
     private String selectedPuja = "";
     private String selectedDate = "";
     private String selectedTime = "";
@@ -67,6 +68,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        appLanguage = getSharedPreferences("app_settings", MODE_PRIVATE).getString("language", "hi");
         getWindow().setStatusBarColor(navy);
         getWindow().setNavigationBarColor(navy);
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -144,10 +146,106 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private boolean isEnglish() {
+        return "en".equals(appLanguage);
+    }
+
+    private String tr(String hindi, String english) {
+        return isEnglish() ? english : hindi;
+    }
+
+    private String categoryLabel(String hindi) {
+        if (!isEnglish()) return hindi;
+        switch (hindi) {
+            case "दैनिक एवं विशेष पूजा": return "Daily & Special Puja";
+            case "गृह एवं व्यापार पूजा": return "Home & Business Puja";
+            case "पाठ एवं जाप": return "Recitation & Chanting";
+            case "हवन एवं यज्ञ": return "Havan & Yajna";
+            case "त्योहार पूजा": return "Festival Puja";
+            case "संस्कार एवं पारिवारिक पूजा": return "Family Ceremonies";
+            case "शांति एवं दोष निवारण": return "Peace & Dosha Remedies";
+            default: return hindi;
+        }
+    }
+
+    private String pujaLabel(String hindi) {
+        if (!isEnglish()) return hindi;
+        switch (hindi) {
+            case "गणेश पूजा": return "Ganesh Puja";
+            case "लक्ष्मी पूजा": return "Lakshmi Puja";
+            case "सत्यनारायण कथा": return "Satyanarayan Katha";
+            case "शिव पूजा": return "Shiva Puja";
+            case "रुद्राभिषेक": return "Rudrabhishek";
+            case "दुर्गा पूजा": return "Durga Puja";
+            case "नवग्रह पूजा": return "Navgraha Puja";
+            case "शनि पूजा": return "Shani Puja";
+            case "हनुमान पूजा": return "Hanuman Puja";
+            case "विष्णु पूजा": return "Vishnu Puja";
+            case "गृह प्रवेश पूजा": return "Griha Pravesh Puja";
+            case "वास्तु शांति": return "Vastu Shanti";
+            case "भूमि पूजन": return "Bhumi Pujan";
+            case "नींव पूजन": return "Foundation Puja";
+            case "दुकान उद्घाटन पूजा": return "Shop Opening Puja";
+            case "ऑफिस उद्घाटन पूजा": return "Office Opening Puja";
+            case "वाहन पूजा": return "Vehicle Puja";
+            case "सुंदरकांड पाठ": return "Sundarkand Recitation";
+            case "अखंड रामायण पाठ": return "Akhand Ramayan Recitation";
+            case "भागवत कथा": return "Bhagwat Katha";
+            case "दुर्गा सप्तशती पाठ": return "Durga Saptashati Recitation";
+            case "चंडी पाठ": return "Chandi Path";
+            case "महामृत्युंजय जाप": return "Mahamrityunjaya Jaap";
+            case "गायत्री जाप": return "Gayatri Jaap";
+            case "विष्णु सहस्रनाम": return "Vishnu Sahasranama";
+            case "नवचंडी यज्ञ": return "Navchandi Yajna";
+            case "शतचंडी यज्ञ": return "Shatchandi Yajna";
+            case "दीपावली पूजा": return "Diwali Puja";
+            case "धनतेरस पूजा": return "Dhanteras Puja";
+            case "गोवर्धन पूजा": return "Govardhan Puja";
+            case "नामकरण संस्कार": return "Naming Ceremony";
+            case "अन्नप्राशन संस्कार": return "Annaprashan Ceremony";
+            case "मुंडन संस्कार": return "Mundan Ceremony";
+            case "जनेऊ संस्कार": return "Janeu Ceremony";
+            case "विवाह संस्कार": return "Wedding Ceremony";
+            case "जन्मदिन पूजा": return "Birthday Puja";
+            case "महामृत्युंजय शांति": return "Mahamrityunjaya Shanti";
+            case "कालसर्प दोष पूजा": return "Kaal Sarp Dosha Puja";
+            case "पितृ दोष निवारण": return "Pitru Dosha Remedy";
+            case "श्राद्ध एवं तर्पण": return "Shraddha & Tarpan";
+            default: return hindi;
+        }
+    }
+
+    private void showLanguagePicker() {
+        String[] languages = {"हिन्दी", "English"};
+        new AlertDialog.Builder(this)
+                .setTitle("भाषा चुनें / Choose Language")
+                .setSingleChoiceItems(languages, isEnglish() ? 1 : 0,
+                        (dialog, which) -> {
+                            appLanguage = which == 1 ? "en" : "hi";
+                            getSharedPreferences("app_settings", MODE_PRIVATE)
+                                    .edit().putString("language", appLanguage).apply();
+                            dialog.dismiss();
+                            home();
+                            Toast.makeText(this,
+                                    isEnglish() ? "Language saved" : "भाषा सुरक्षित हो गई",
+                                    Toast.LENGTH_SHORT).show();
+                        })
+                .setNegativeButton("बंद करें / Close", null)
+                .show();
+    }
+
     private void setup() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(cream);
+
+        TextView languageBar = txt(
+                isEnglish() ? "🌐 Language: English  ▼" : "🌐 भाषा: हिन्दी  ▼",
+                14, navy, true);
+        languageBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        languageBar.setPadding(dp(10), dp(10), dp(10), dp(10));
+        root.addView(languageBar, new LinearLayout.LayoutParams(-1, -2));
+        languageBar.setOnClickListener(v -> showLanguagePicker());
 
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
@@ -162,7 +260,9 @@ public class MainActivity extends Activity {
         nav.setGravity(Gravity.CENTER);
         nav.setBackgroundColor(navy);
         nav.setPadding(0, 6, 0, 28);
-        String[][] items = {{"⌂", "होम"}, {"▣", "मेरी बुकिंग"}, {"●", "प्रोफाइल"}};
+        String[][] items = isEnglish()
+                ? new String[][]{{"⌂", "Home"}, {"▣", "My Bookings"}, {"●", "Profile"}}
+                : new String[][]{{"⌂", "होम"}, {"▣", "मेरी बुकिंग"}, {"●", "प्रोफाइल"}};
         for (int i = 0; i < items.length; i++) {
             final int index = i;
             LinearLayout tab = new LinearLayout(this);
@@ -245,18 +345,18 @@ public class MainActivity extends Activity {
         welcome.setGravity(Gravity.CENTER);
         hero.addView(welcome);
 
-        TextView title = txt("आपकी आस्था, हमारी सेवा", 23, Color.WHITE, true);
+        TextView title = txt(tr("आपकी आस्था, हमारी सेवा", "Your faith, our service"), 23, Color.WHITE, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(10), 0, dp(8));
         hero.addView(title);
 
         TextView subtitle = txt(
-                "जन्म कुंडली  •  पूजा पाठ  •  योग्य पंडित सेवा",
+                tr("जन्म कुंडली  •  पूजा पाठ  •  योग्य पंडित सेवा", "Birth chart  •  Puja services  •  Qualified priests"),
                 13, gold, true);
         subtitle.setGravity(Gravity.CENTER);
         hero.addView(subtitle);
 
-        TextView location = txt("गुरुग्राम एवं आसपास पूजा बुकिंग", 13,
+        TextView location = txt(tr("भारत एवं विश्वभर में पूजा बुकिंग", "Puja bookings in India and worldwide"), 13,
                 Color.WHITE, false);
         location.setGravity(Gravity.CENTER);
         location.setPadding(0, dp(12), 0, 0);
@@ -267,8 +367,8 @@ public class MainActivity extends Activity {
         heroParams.setMargins(0, 0, 0, dp(18));
         layout.addView(hero, heroParams);
 
-        heading("पूजा की श्रेणियाँ");
-        TextView intro = txt("अपनी आवश्यकता के अनुसार पूजा चुनें", 14,
+        heading(tr("पूजा की श्रेणियाँ", "Puja Categories"));
+        TextView intro = txt(tr("अपनी आवश्यकता के अनुसार पूजा चुनें", "Choose a puja according to your needs"), 14,
                 Color.DKGRAY, false);
         intro.setGravity(Gravity.CENTER);
         layout.addView(intro);
@@ -309,12 +409,12 @@ public class MainActivity extends Activity {
             icon.setGravity(Gravity.CENTER);
             card.addView(icon);
 
-            TextView name = txt(category, 15, navy, true);
+            TextView name = txt(categoryLabel(category), 15, navy, true);
             name.setGravity(Gravity.CENTER);
             name.setPadding(0, dp(7), 0, dp(4));
             card.addView(name);
 
-            TextView total = txt(count + " पूजा सेवाएँ  ›", 12,
+            TextView total = txt(tr(count + " पूजा सेवाएँ  ›", count + " puja services  ›"), 12,
                     Color.rgb(130, 95, 35), true);
             total.setGravity(Gravity.CENTER);
             card.addView(total);
@@ -333,20 +433,20 @@ public class MainActivity extends Activity {
             row.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
         }
 
-        button("सभी पूजा सेवाएँ देखें  ›", () -> allPujas());
+        button(tr("सभी पूजा सेवाएँ देखें  ›", "View All Puja Services  ›"), () -> allPujas());
 
-        heading("Shandilya Group से जुड़ें");
+        heading(tr("Shandilya Group से जुड़ें", "Join Shandilya Group"));
 
         LinearLayout logins = new LinearLayout(this);
         logins.setOrientation(LinearLayout.HORIZONTAL);
         logins.setGravity(Gravity.CENTER);
         layout.addView(logins);
 
-        addLoginTile(logins, "ग्राहक", "👤",
+        addLoginTile(logins, tr("ग्राहक", "Customer"), "👤",
                 () -> startPhoneLogin("ग्राहक"), Color.rgb(20, 75, 145));
-        addLoginTile(logins, "पंडित जी", "🙏",
+        addLoginTile(logins, tr("पंडित जी", "Priest"), "🙏",
                 () -> startPhoneLogin("पंडित जी"), Color.rgb(150, 35, 45));
-        addLoginTile(logins, "एडमिन", "⚙",
+        addLoginTile(logins, tr("एडमिन", "Admin"), "⚙",
                 () -> startPhoneLogin("एडमिन"), Color.rgb(25, 100, 65));
 
         TextView footer = txt(
@@ -360,9 +460,9 @@ public class MainActivity extends Activity {
     private void openPujaCategory(String category) {
         setup();
         logo();
-        heading(category);
+        heading(categoryLabel(category));
 
-        TextView intro = txt("इस श्रेणी की पूजा सेवाएँ चुनें", 14,
+        TextView intro = txt(tr("इस श्रेणी की पूजा सेवाएँ चुनें", "Choose a puja service in this category"), 14,
                 Color.DKGRAY, false);
         intro.setGravity(Gravity.CENTER);
         layout.addView(intro);
@@ -402,7 +502,7 @@ public class MainActivity extends Activity {
     }
 
     private void serviceButton(String name) {
-        TextView t = txt("🪔  " + name + "     ›", 16, navy, true);
+        TextView t = txt("🪔  " + pujaLabel(name) + "     ›", 16, navy, true);
         t.setPadding(14, 14, 14, 14);
         t.setBackground(bg(Color.WHITE, 12));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
@@ -413,18 +513,18 @@ public class MainActivity extends Activity {
 
     private void allPujas() {
         setup();
-        heading("सभी पूजा सेवाएँ");
+        heading(tr("सभी पूजा सेवाएँ", "All Puja Services"));
         String current = "";
         for (Puja p : pujas) {
             if (!p.category.equals(current)) {
                 current = p.category;
-                TextView h = txt(current, 17, gold, true);
+                TextView h = txt(categoryLabel(current), 17, gold, true);
                 h.setPadding(4, 16, 4, 6);
                 layout.addView(h);
             }
             serviceButton(p.name);
         }
-        button("होम पर वापस जाएँ", () -> home());
+        button(tr("होम पर वापस जाएँ", "Back to Home"), () -> home());
     }
 
     private Puja findPuja(String name) {
@@ -439,14 +539,14 @@ public class MainActivity extends Activity {
         selectedPuja = p.name;
         setup();
         logo();
-        heading(p.name);
-        TextView category = txt("श्रेणी: " + p.category, 14, gold, true);
+        heading(pujaLabel(p.name));
+        TextView category = txt(tr("श्रेणी: " + p.category, "Category: " + categoryLabel(p.category)), 14, gold, true);
         layout.addView(category);
-        addParagraph("पूजा की जानकारी", p.description);
-        addParagraph("सामग्री की सामान्य सूची", p.samagri);
-        addParagraph("बुकिंग प्रक्रिया", "तारीख, समय और पूरा पता भरें। आपकी जानकारी WhatsApp पर भेजने के लिए खुलेगी। पंडित जी और दक्षिणा की पुष्टि अलग से की जाएगी।");
-        button("इस पूजा की बुकिंग करें", () -> bookingForm(p.name));
-        button("सभी पूजा देखें", () -> allPujas());
+        addParagraph(tr("पूजा की जानकारी", "About this Puja"), tr(p.description, "Contact a priest for the procedure, suitable timing and arrangements for " + pujaLabel(p.name) + "."));
+        addParagraph(tr("सामग्री की सामान्य सूची", "General Samagri List"), tr(p.samagri, "Roli, moli, rice, flowers, fruits, diya, ghee, incense, coconut and other items as required for the puja."));
+        addParagraph(tr("बुकिंग प्रक्रिया", "Booking Process"), tr("तारीख, समय और पूरा पता भरें। आपकी जानकारी WhatsApp पर भेजने के लिए खुलेगी। पंडित जी और दक्षिणा की पुष्टि अलग से की जाएगी।", "Enter the date, time and full address. Your booking details will be saved and opened in WhatsApp. Priest availability and dakshina will be confirmed separately."));
+        button(tr("इस पूजा की बुकिंग करें", "Book This Puja"), () -> bookingForm(p.name));
+        button(tr("सभी पूजा देखें", "View All Puja"), () -> allPujas());
         button("होम", () -> home());
     }
 
@@ -478,33 +578,33 @@ public class MainActivity extends Activity {
         selectedDate = "";
         selectedTime = "";
         setup();
-        heading("पूजा बुकिंग");
-        TextView chosen = txt("चुनी गई पूजा: " + pujaName, 16, navy, true);
+        heading(tr("पूजा बुकिंग", "Puja Booking"));
+        TextView chosen = txt(tr("चुनी गई पूजा: ", "Selected Puja: ") + pujaLabel(pujaName), 16, navy, true);
         chosen.setPadding(0, 4, 0, 10);
         layout.addView(chosen);
 
-        EditText name = field("ग्राहक का पूरा नाम", 1);
-        EditText phone = field("ग्राहक का मोबाइल नंबर", 3);
-        EditText address = field("पूजा का पूरा पता", 1);
-        EditText notes = field("अतिरिक्त जानकारी (वैकल्पिक)", 1);
+        EditText name = field(tr("ग्राहक का पूरा नाम", "Customer Full Name"), 1);
+        EditText phone = field(tr("ग्राहक का मोबाइल नंबर", "Customer Mobile Number"), 3);
+        EditText address = field(tr("पूजा का पूरा पता", "Full Puja Address"), 1);
+        EditText notes = field(tr("अतिरिक्त जानकारी (वैकल्पिक)", "Additional Notes (Optional)"), 1);
 
-        button("पूजा की तारीख चुनें", () -> {
+        button(tr("पूजा की तारीख चुनें", "Choose Puja Date"), () -> {
             Calendar c = Calendar.getInstance();
             new DatePickerDialog(this, (view, year, month, day) -> {
                 selectedDate = String.format(Locale.getDefault(), "%02d-%02d-%04d", day, month + 1, year);
-                Toast.makeText(this, "तारीख: " + selectedDate, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("तारीख: ", "Date: ") + selectedDate, Toast.LENGTH_SHORT).show();
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
         });
 
-        button("पूजा का समय चुनें", () -> {
+        button(tr("पूजा का समय चुनें", "Choose Puja Time"), () -> {
             Calendar c = Calendar.getInstance();
             new TimePickerDialog(this, (view, hour, minute) -> {
                 selectedTime = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
-                Toast.makeText(this, "समय: " + selectedTime, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("समय: ", "Time: ") + selectedTime, Toast.LENGTH_SHORT).show();
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
         });
 
-        button("WhatsApp पर बुकिंग भेजें", () -> {
+        button(tr("WhatsApp पर बुकिंग भेजें", "Send Booking on WhatsApp"), () -> {
             String n = name.getText().toString().trim();
             String ph = phone.getText().toString().trim();
             String addr = address.getText().toString().trim();
@@ -512,29 +612,33 @@ public class MainActivity extends Activity {
 
             if (n.isEmpty() || ph.isEmpty() || addr.isEmpty() ||
                     selectedDate.isEmpty() || selectedTime.isEmpty()) {
-                Toast.makeText(this, "नाम, मोबाइल, पता, तारीख और समय भरें।", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, tr("नाम, मोबाइल, पता, तारीख और समय भरें।", "Enter name, mobile, address, date and time."), Toast.LENGTH_LONG).show();
                 return;
             }
             if (ph.length() < 10) {
-                Toast.makeText(this, "सही मोबाइल नंबर भरें।", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("सही मोबाइल नंबर भरें।", "Enter a valid mobile number."), Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            String message = "॥ श्री गणेशाय नमः ॥\nनई पूजा बुकिंग\n"
-                    + "नाम: " + n + "\nमोबाइल: " + ph
-                    + "\nपूजा: " + selectedPuja
-                    + "\nतारीख: " + selectedDate
-                    + "\nसमय: " + selectedTime
-                    + "\nपता: " + addr
-                    + (extra.isEmpty() ? "" : "\nअन्य जानकारी: " + extra)
+            String message = isEnglish()
+                    ? "New Puja Booking\n"
+                    : "॥ श्री गणेशाय नमः ॥\nनई पूजा बुकिंग\n";
+
+            message += tr("नाम: ", "Name: ") + n
+                    + "\n" + tr("मोबाइल: ", "Mobile: ") + ph
+                    + "\n" + tr("पूजा: ", "Puja: ") + pujaLabel(selectedPuja)
+                    + "\n" + tr("तारीख: ", "Date: ") + selectedDate
+                    + "\n" + tr("समय: ", "Time: ") + selectedTime
+                    + "\n" + tr("पता: ", "Address: ") + addr
+                    + (extra.isEmpty() ? "" : "\n" + tr("अन्य जानकारी: ", "Additional Notes: ") + extra)
                     + "\n\nShandilya Group Pooja Booking";
 
             if (firestore == null) {
-                Toast.makeText(this, "Firebase शुरू नहीं हुआ। इंटरनेट और Firebase सेटिंग जाँचें।", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, tr("Firebase शुरू नहीं हुआ। इंटरनेट और Firebase सेटिंग जाँचें।", "Firebase is not initialized. Check internet and Firebase settings."), Toast.LENGTH_LONG).show();
                 return;
             }
             if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
-                Toast.makeText(this, "बुकिंग के लिए पहले ग्राहक OTP लॉगिन करें।", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, tr("बुकिंग के लिए पहले ग्राहक OTP लॉगिन करें।", "Please sign in with customer OTP before booking."), Toast.LENGTH_LONG).show();
                 startPhoneLogin("ग्राहक");
                 return;
             }
@@ -557,7 +661,7 @@ public class MainActivity extends Activity {
                             "बुकिंग ऑनलाइन सेव नहीं हुई: " + error.getMessage(), Toast.LENGTH_LONG).show());
         });
 
-        button("वापस जाएँ", () -> pujaDetails(pujaName));
+        button(tr("वापस जाएँ", "Go Back"), () -> pujaDetails(pujaName));
     }
 
     private void openWhatsApp(String message) {
@@ -604,7 +708,7 @@ public class MainActivity extends Activity {
         inputLayout.setPadding(40, 12, 40, 8);
 
         TextView countryLabel = new TextView(this);
-        countryLabel.setText("अपना देश चुनें");
+        countryLabel.setText(tr("अपना देश चुनें", "Choose your country"));
         inputLayout.addView(countryLabel);
 
         Spinner countrySpinner = new Spinner(this);
@@ -620,28 +724,28 @@ public class MainActivity extends Activity {
         inputLayout.addView(countrySpinner);
 
         TextView phoneLabel = new TextView(this);
-        phoneLabel.setText("मोबाइल नंबर (देश के कोड के बिना)");
+        phoneLabel.setText(tr("मोबाइल नंबर (देश के कोड के बिना)", "Mobile Number (without country code)"));
         inputLayout.addView(phoneLabel);
 
         EditText phoneInput = new EditText(this);
-        phoneInput.setHint("मोबाइल नंबर डालें");
+        phoneInput.setHint(tr("मोबाइल नंबर डालें", "Enter mobile number"));
         phoneInput.setSingleLine(true);
         phoneInput.setInputType(3);
         phoneInput.setTextSize(18);
         inputLayout.addView(phoneInput);
 
         new AlertDialog.Builder(this)
-                .setTitle(role + " मोबाइल लॉगिन")
-                .setMessage("अपना देश चुनें और मोबाइल नंबर डालें।")
+                .setTitle(role + " " + tr("मोबाइल लॉगिन", "Mobile Login"))
+                .setMessage(tr("अपना देश चुनें और मोबाइल नंबर डालें।", "Choose your country and enter your mobile number."))
                 .setView(inputLayout)
-                .setNegativeButton("रद्द करें", null)
-                .setPositiveButton("OTP भेजें", (dialog, which) -> {
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
+                .setPositiveButton(tr("OTP भेजें", "Send OTP"), (dialog, which) -> {
                     String number = phoneInput.getText().toString().trim()
                             .replaceAll("[^0-9]", "");
                     int selectedPosition = countrySpinner.getSelectedItemPosition();
 
                     if (selectedPosition < 0 || selectedPosition >= validRegions.size()) {
-                        Toast.makeText(this, "कृपया देश चुनें।", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, tr("कृपया देश चुनें।", "Please choose a country."), Toast.LENGTH_LONG).show();
                         return;
                     }
 
@@ -651,7 +755,7 @@ public class MainActivity extends Activity {
                         Phonenumber.PhoneNumber parsedNumber = phoneUtil.parse(number, region);
 
                         if (!phoneUtil.isValidNumber(parsedNumber)) {
-                            Toast.makeText(this, "इस देश के लिए मोबाइल नंबर सही नहीं है।",
+                            Toast.makeText(this, tr("इस देश के लिए मोबाइल नंबर सही नहीं है।", "The mobile number is invalid for this country."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -661,7 +765,7 @@ public class MainActivity extends Activity {
                         sendPhoneOtp(internationalNumber, role);
 
                     } catch (NumberParseException e) {
-                        Toast.makeText(this, "मोबाइल नंबर सही डालें।", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, tr("मोबाइल नंबर सही डालें।", "Enter a valid mobile number."), Toast.LENGTH_LONG).show();
                     }
                 })
                 .show();
@@ -691,9 +795,9 @@ public class MainActivity extends Activity {
                         android.util.Log.e("SG_OTP", "VERIFICATION_FAILED", e);
                         String detail = e.getClass().getSimpleName() + ": " + e.getMessage();
                         new AlertDialog.Builder(MainActivity.this)
-                                .setTitle("Firebase OTP Error")
+                                .setTitle(tr("Firebase OTP Error", "Firebase OTP Error"))
                                 .setMessage(detail)
-                                .setPositiveButton("ठीक है", null)
+                                .setPositiveButton(tr("ठीक है", "OK"), null)
                                 .show();
                     }
 
@@ -708,24 +812,24 @@ public class MainActivity extends Activity {
                 }).build();
 
         PhoneAuthProvider.verifyPhoneNumber(options);
-        Toast.makeText(this, "OTP भेजने की प्रक्रिया शुरू हुई।", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, tr("OTP भेजने की प्रक्रिया शुरू हुई।", "OTP sending process started."), Toast.LENGTH_SHORT).show();
     }
 
     private void showOtpDialog(String verificationId, String role) {
         EditText otpInput = new EditText(this);
-        otpInput.setHint("6 अंकों का OTP");
+        otpInput.setHint(tr("6 अंकों का OTP", "6-digit OTP"));
         otpInput.setInputType(2);
         otpInput.setTextSize(20);
 
         otpDialog = new AlertDialog.Builder(this)
-                .setTitle("OTP सत्यापन")
-                .setMessage("SMS में आया 6 अंकों का OTP डालें।")
+                .setTitle(tr("OTP सत्यापन", "OTP Verification"))
+                .setMessage(tr("SMS में आया 6 अंकों का OTP डालें।", "Enter the 6-digit OTP received by SMS."))
                 .setView(otpInput)
-                .setNegativeButton("रद्द करें", null)
-                .setPositiveButton("सत्यापित करें", (dialog, which) -> {
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
+                .setPositiveButton(tr("सत्यापित करें", "Verify"), (dialog, which) -> {
                     String code = otpInput.getText().toString().trim();
                     if (!code.matches("[0-9]{6}")) {
-                        Toast.makeText(this, "6 अंकों का OTP डालें।", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, tr("6 अंकों का OTP डालें।", "Enter the 6-digit OTP."), Toast.LENGTH_LONG).show();
                         return;
                     }
                     PhoneAuthCredential credential =
@@ -737,15 +841,15 @@ public class MainActivity extends Activity {
 
     private void completePhoneLogin(PhoneAuthCredential credential, String role) {
         if (firebaseAuth == null || firestore == null) {
-            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Firebase उपलब्ध नहीं है।", "Firebase is not available."), Toast.LENGTH_LONG).show();
             return;
         }
 
         firebaseAuth.signInWithCredential(credential)
                 .addOnCompleteListener(this, task -> {
                     if (!task.isSuccessful()) {
-                        Toast.makeText(this, "OTP सत्यापन असफल: "
-                                + (task.getException() == null ? "कृपया दोबारा प्रयास करें।"
+                        Toast.makeText(this, tr("OTP सत्यापन असफल: ", "OTP verification failed: ")
+                                + (task.getException() == null ? tr("कृपया दोबारा प्रयास करें।", "Please try again.")
                                 : task.getException().getMessage()),
                                 Toast.LENGTH_LONG).show();
                         return;
@@ -753,7 +857,7 @@ public class MainActivity extends Activity {
 
                     FirebaseUser user = firebaseAuth.getCurrentUser();
                     if (user == null) {
-                        Toast.makeText(this, "यूज़र सत्यापित नहीं हुआ।", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, tr("यूज़र सत्यापित नहीं हुआ।", "User could not be verified."), Toast.LENGTH_LONG).show();
                         return;
                     }
 
@@ -769,12 +873,12 @@ public class MainActivity extends Activity {
                                         firebaseAuth.signOut();
                                         home();
                                         Toast.makeText(this,
-                                                "यह मोबाइल नंबर एडमिन के रूप में अधिकृत नहीं है।",
+                                                tr("यह मोबाइल नंबर एडमिन के रूप में अधिकृत नहीं है।", "This mobile number is not authorized as an admin."),
                                                 Toast.LENGTH_LONG).show();
                                     }
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        "एडमिन अनुमति जाँच नहीं हुई: " + e.getMessage(),
+                                        tr("एडमिन अनुमति जाँच नहीं हुई: ", "Admin authorization check failed: ") + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
                         return;
                     }
@@ -798,7 +902,7 @@ public class MainActivity extends Activity {
                                     firestore.collection("users").document(uid).set(profile)
                                             .addOnSuccessListener(v -> openRoleHome(newRole, approval))
                                             .addOnFailureListener(e -> Toast.makeText(this,
-                                                    "प्रोफाइल सेव नहीं हुई: " + e.getMessage(),
+                                                    tr("प्रोफाइल सेव नहीं हुई: ", "Profile could not be saved: ") + e.getMessage(),
                                                     Toast.LENGTH_LONG).show());
                                     return;
                                 }
@@ -809,8 +913,8 @@ public class MainActivity extends Activity {
 
                                 if (savedRole == null || !savedRole.equals(requestedRole)) {
                                     Toast.makeText(this,
-                                            "इस मोबाइल नंबर का अकाउंट पहले से "
-                                                    + ("customer".equals(savedRole) ? "ग्राहक" : "पंडित")
+                                            tr("इस मोबाइल नंबर का अकाउंट पहले से ", "An account with this mobile number already exists as ")
+                                                    + ("customer".equals(savedRole) ? tr("ग्राहक", "Customer") : tr("पंडित", "Pandit"))
                                                     + " के रूप में बना है।",
                                             Toast.LENGTH_LONG).show();
                                     return;
@@ -821,11 +925,11 @@ public class MainActivity extends Activity {
                                         com.google.firebase.firestore.FieldValue.serverTimestamp())
                                         .addOnSuccessListener(v -> openRoleHome(savedRole, approval))
                                         .addOnFailureListener(e -> Toast.makeText(this,
-                                                "प्रोफाइल अपडेट नहीं हुई: " + e.getMessage(),
+                                                tr("प्रोफाइल अपडेट नहीं हुई: ", "Profile could not be updated: ") + e.getMessage(),
                                                 Toast.LENGTH_LONG).show());
                             })
                             .addOnFailureListener(e -> Toast.makeText(this,
-                                    "प्रोफाइल जाँच नहीं हुई: " + e.getMessage(),
+                                    tr("प्रोफाइल जाँच नहीं हुई: ", "Profile check failed: ") + e.getMessage(),
                                     Toast.LENGTH_LONG).show());
                 });
     }
@@ -838,9 +942,9 @@ public class MainActivity extends Activity {
 
         if (!"approved".equals(approvalStatus)) {
             String message = "rejected".equals(approvalStatus)
-                    ? "आपका पंडित अकाउंट स्वीकृत नहीं किया गया है। कृपया एडमिन से संपर्क करें।"
-                    : "आपका पंडित अकाउंट एडमिन की मंजूरी के लिए लंबित है।";
-            infoPage("पंडित अकाउंट की स्थिति", message);
+                    ? tr("आपका पंडित अकाउंट स्वीकृत नहीं किया गया है। कृपया एडमिन से संपर्क करें।", "Your pandit account was not approved. Please contact the admin.")
+                    : tr("आपका पंडित अकाउंट एडमिन की मंजूरी के लिए लंबित है।", "Your pandit account is awaiting admin approval.");
+            infoPage(tr("पंडित अकाउंट की स्थिति", "Pandit Account Status"), message);
             return;
         }
 
@@ -856,13 +960,13 @@ public class MainActivity extends Activity {
         }
         setup();
         logo();
-        heading("पंडित डैशबोर्ड");
-        addParagraph("Shandilya Group", "अपनी पूजा बुकिंग और काम की स्थिति देखें।");
-        button("मेरी मिली हुई बुकिंग देखें", () -> panditBookings());
-        button("मेरी प्रोफाइल बनाएँ / अपडेट करें", () -> panditProfile());
-        button("मेरी उपलब्धता (तारीख और समय)", () -> panditAvailability());
-        button("रिफ्रेश करें", () -> panditDashboard());
-        button("लॉगआउट", () -> {
+        heading(tr("पंडित डैशबोर्ड", "Pandit Dashboard"));
+        addParagraph("Shandilya Group", tr("अपनी पूजा बुकिंग और काम की स्थिति देखें।", "View your puja bookings and work status."));
+        button(tr("मेरी मिली हुई बुकिंग देखें", "My Assigned Bookings"), () -> panditBookings());
+        button(tr("मेरी प्रोफाइल बनाएँ / अपडेट करें", "Create / Update My Profile"), () -> panditProfile());
+        button(tr("मेरी उपलब्धता (तारीख और समय)", "My Availability (Date and Time)"), () -> panditAvailability());
+        button(tr("रिफ्रेश करें", "Refresh"), () -> panditDashboard());
+        button(tr("लॉगआउट", "Logout"), () -> {
             firebaseAuth.signOut();
             home();
         });
@@ -872,7 +976,7 @@ public class MainActivity extends Activity {
 
     private void panditAvailability() {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null || firestore == null) {
-            Toast.makeText(this, "पहले पंडित लॉगिन करें।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("पहले पंडित लॉगिन करें।", "Please sign in as a pandit first."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -882,30 +986,30 @@ public class MainActivity extends Activity {
 
         setup();
         logo();
-        heading("मेरी उपलब्धता");
-        addParagraph("पंडित जी", "अपनी खाली तारीख और पूजा का समय यहाँ जोड़ें।");
+        heading(tr("मेरी उपलब्धता", "My Availability"));
+        addParagraph(tr("पंडित जी", "Pandit"), tr("अपनी खाली तारीख और पूजा का समय यहाँ जोड़ें।", "Add your available dates and puja timings here."));
 
-        button("तारीख चुनें", () -> {
+        button(tr("तारीख चुनें", "Choose Date"), () -> {
             Calendar c = Calendar.getInstance();
             new DatePickerDialog(this, (view, year, month, day) -> {
                 date[0] = String.format(Locale.US, "%02d-%02d-%04d",
                         day, month + 1, year);
-                Toast.makeText(this, "तारीख: " + date[0], Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("तारीख: ", "Date: ") + date[0], Toast.LENGTH_SHORT).show();
             }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
                     c.get(Calendar.DAY_OF_MONTH)).show();
         });
 
-        button("समय चुनें", () -> {
+        button(tr("समय चुनें", "Choose Time"), () -> {
             Calendar c = Calendar.getInstance();
             new TimePickerDialog(this, (view, hour, minute) -> {
                 time[0] = String.format(Locale.US, "%02d:%02d", hour, minute);
-                Toast.makeText(this, "समय: " + time[0], Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, tr("समय: ", "Time: ") + time[0], Toast.LENGTH_SHORT).show();
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
         });
 
-        button("उपलब्ध समय सेव करें", () -> {
+        button(tr("उपलब्ध समय सेव करें", "Save Availability"), () -> {
             if (date[0].isEmpty() || time[0].isEmpty()) {
-                Toast.makeText(this, "पहले तारीख और समय चुनें।", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, tr("पहले तारीख और समय चुनें।", "Please select the date and time first."), Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -927,7 +1031,7 @@ public class MainActivity extends Activity {
                     .get()
                     .addOnSuccessListener(doc -> {
                         if (doc.exists()) {
-                            Toast.makeText(this, "यह समय पहले से जोड़ा हुआ है।",
+                            Toast.makeText(this, tr("यह समय पहले से जोड़ा हुआ है।", "This time slot has already been added."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -935,40 +1039,40 @@ public class MainActivity extends Activity {
                         firestore.collection("availability").document(slotId)
                                 .set(slot)
                                 .addOnSuccessListener(v -> {
-                                    Toast.makeText(this, "उपलब्ध समय सेव हो गया।",
+                                    Toast.makeText(this, tr("उपलब्ध समय सेव हो गया।", "Availability has been saved."),
                                             Toast.LENGTH_LONG).show();
                                     panditAvailability();
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        "सेव नहीं हुआ: " + e.getMessage(),
+                                        tr("सेव नहीं हुआ: ", "Could not save: ") + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
                     })
                     .addOnFailureListener(e -> Toast.makeText(this,
-                            "जाँच नहीं हो सकी: " + e.getMessage(),
+                            tr("जाँच नहीं हो सकी: ", "Could not check: ") + e.getMessage(),
                             Toast.LENGTH_LONG).show());
         });
 
-        heading("मेरे जोड़े गए समय");
+        heading(tr("मेरे जोड़े गए समय", "My Added Time Slots"));
         firestore.collection("availability")
                 .whereEqualTo("panditUid", uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("अभी कोई समय नहीं", "ऊपर से अपनी उपलब्ध तारीख और समय जोड़ें।");
+                        addParagraph(tr("अभी कोई समय नहीं", "No time slots yet"), tr("ऊपर से अपनी उपलब्ध तारीख और समय जोड़ें।", "Add your available date and time above."));
                         return;
                     }
                     for (com.google.firebase.firestore.DocumentSnapshot doc
                             : snapshot.getDocuments()) {
                         addParagraph(doc.getString("date"),
-                                "समय: " + doc.getString("time")
-                                + "\nस्थिति: " + doc.getString("status"));
+                                tr("समय: ", "Time: ") + doc.getString("time")
+                                + "\n" + tr("स्थिति: ", "Status: ") + doc.getString("status"));
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "उपलब्ध समय लोड नहीं हुए: " + e.getMessage(),
+                        tr("उपलब्ध समय लोड नहीं हुए: ", "Could not load availability: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
 
-        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
+        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> panditDashboard());
     }
 
 
@@ -995,7 +1099,7 @@ public class MainActivity extends Activity {
         emblem.setGravity(Gravity.CENTER);
         hero.addView(emblem);
 
-        TextView title = txt("पंडित जी की प्रोफाइल", 23, Color.WHITE, true);
+        TextView title = txt(tr("पंडित जी की प्रोफाइल", "Pandit Profile"), 23, Color.WHITE, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(8), 0, dp(5));
         hero.addView(title);
@@ -1027,7 +1131,7 @@ public class MainActivity extends Activity {
         photoParams.gravity = Gravity.CENTER;
         photoCard.addView(profilePhotoPreview, photoParams);
 
-        TextView photoLabel = txt("अपनी प्रोफाइल फोटो लगाएँ",
+        TextView photoLabel = txt(tr("अपनी प्रोफाइल फोटो लगाएँ", "Add Your Profile Photo"),
                 14, navy, true);
         photoLabel.setGravity(Gravity.CENTER);
         photoLabel.setPadding(0, dp(10), 0, dp(3));
@@ -1035,7 +1139,7 @@ public class MainActivity extends Activity {
 
         TextView phoneLabel = txt(
                 user.getPhoneNumber() == null
-                        ? "OTP सत्यापित मोबाइल उपलब्ध नहीं"
+                        ? tr("OTP सत्यापित मोबाइल उपलब्ध नहीं", "Verified mobile number unavailable")
                         : "✓  " + user.getPhoneNumber(),
                 13, Color.rgb(40, 115, 75), true);
         phoneLabel.setGravity(Gravity.CENTER);
@@ -1045,23 +1149,23 @@ public class MainActivity extends Activity {
         pp.setMargins(0, 0, 0, dp(14));
         layout.addView(photoCard, pp);
 
-        button("गैलरी से फोटो चुनें", () -> chooseProfilePhoto("pandit"));
+        button(tr("गैलरी से फोटो चुनें", "Choose Photo from Gallery"), () -> chooseProfilePhoto("pandit"));
 
-        heading("01  •  व्यक्तिगत जानकारी");
-        addParagraph("पूरा नाम", "अपना सही नाम लिखें।");
-        EditText name = field("पंडित जी का पूरा नाम", 1);
-        addParagraph("ईमेल पता", "ईमेल देना वैकल्पिक है।");
-        EditText email = field("ईमेल (वैकल्पिक)", 33);
+        heading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
+        addParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your correct name."));
+        EditText name = field(tr("पंडित जी का पूरा नाम", "Pandit Full Name"), 1);
+        addParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
+        EditText email = field(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
-        heading("02  •  अनुभव और कार्यक्षेत्र");
-        addParagraph("पूजा-पाठ का अनुभव", "आप कितने वर्षों से पूजा करा रहे हैं?");
-        EditText experience = field("अनुभव (वर्षों में)", 2);
+        heading(tr("02  •  अनुभव और कार्यक्षेत्र", "02  •  Experience and Service Area"));
+        addParagraph(tr("पूजा-पाठ का अनुभव", "Puja Experience"), tr("आप कितने वर्षों से पूजा करा रहे हैं?", "How many years have you been performing pujas?"));
+        EditText experience = field(tr("अनुभव (वर्षों में)", "Experience (Years)"), 2);
 
-        addParagraph("शहर", "जहाँ आप पूजा सेवा देना चाहते हैं।");
-        EditText city = field("शहर का नाम", 1);
+        addParagraph(tr("शहर", "City"), tr("जहाँ आप पूजा सेवा देना चाहते हैं।", "Where you want to provide puja services."));
+        EditText city = field(tr("शहर का नाम", "City Name"), 1);
 
-        heading("03  •  विशेषज्ञता और परिचय");
-        EditText bio = field("अपनी विशेषज्ञता, पूजा विधि और अनुभव का परिचय लिखें", 1);
+        heading(tr("03  •  विशेषज्ञता और परिचय", "03  •  Expertise and Introduction"));
+        EditText bio = field(tr("अपनी विशेषज्ञता, पूजा विधि और अनुभव का परिचय लिखें", "Describe your expertise, puja methods and experience"), 1);
         bio.setMinLines(4);
         bio.setGravity(Gravity.TOP | Gravity.START);
 
@@ -1072,14 +1176,14 @@ public class MainActivity extends Activity {
         saveCard.setElevation(dp(2));
 
         TextView note = txt(
-                "आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।",
+                tr("आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।", "Your information will be saved securely with Shandilya Group."),
                 12, Color.DKGRAY, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(4), 0, dp(10));
         saveCard.addView(note);
 
         Button save = new Button(this);
-        save.setText("प्रोफाइल सेव करें");
+        save.setText(tr("प्रोफाइल सेव करें", "Save Profile"));
         save.setTextSize(16);
         save.setAllCaps(false);
         save.setTypeface(null, Typeface.BOLD);
@@ -1095,7 +1199,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> {
             String fullName = name.getText().toString().trim();
             if (fullName.length() < 2) {
-                name.setError("कम से कम 2 अक्षर का नाम लिखें");
+                name.setError(tr("कम से कम 2 अक्षर का नाम लिखें", "Enter a name with at least 2 characters"));
                 return;
             }
 
@@ -1124,40 +1228,40 @@ public class MainActivity extends Activity {
 
                             String photoUrl = doc.getString("photoUrl");
                             if (photoUrl != null && !photoUrl.isEmpty()) {
-                                photoLabel.setText("प्रोफाइल फोटो");
+                                photoLabel.setText(tr("प्रोफाइल फोटो", "Profile Photo"));
                                 loadSavedProfilePhoto(photoUrl);
                             }
                         }
                     })
                     .addOnFailureListener(e ->
                             Toast.makeText(this,
-                                    "प्रोफाइल लोड नहीं हुई: " + e.getMessage(),
+                                    tr("प्रोफाइल लोड नहीं हुई: ", "Could not load profile: ") + e.getMessage(),
                                     Toast.LENGTH_LONG).show());
         }
 
-        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
+        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> panditDashboard());
     }
 
     private void panditBookings() {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "पंडित लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("पंडित लॉगिन उपलब्ध नहीं है।", "Pandit login is not available."), Toast.LENGTH_LONG).show();
             return;
         }
 
         String uid = firebaseAuth.getCurrentUser().getUid();
         setup();
         logo();
-        heading("मेरी पूजा बुकिंग");
-        button("डैशबोर्ड पर वापस जाएँ", () -> panditDashboard());
+        heading(tr("मेरी पूजा बुकिंग", "My Puja Bookings"));
+        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> panditDashboard());
 
         firestore.collection("bookings")
                 .whereEqualTo("assignedPanditUid", uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("अभी कोई बुकिंग नहीं",
-                                "Admin द्वारा काम देने के बाद यहाँ दिखाई देगा।");
+                        addParagraph(tr("अभी कोई बुकिंग नहीं", "No bookings yet"),
+                                tr("Admin द्वारा काम देने के बाद यहाँ दिखाई देगा।", "Bookings will appear here after the admin assigns work."));
                         return;
                     }
 
@@ -1170,32 +1274,32 @@ public class MainActivity extends Activity {
                         String address = doc.getString("address");
                         String status = doc.getString("status");
 
-                        String details = "तारीख: " + (date == null ? "-" : date)
-                                + "\nसमय: " + (time == null ? "-" : time)
-                                + "\nपता: " + (address == null ? "-" : address)
-                                + "\nस्थिति: " + (status == null ? "-" : status);
-                        addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
+                        String details = tr("तारीख: ", "Date: ") + (date == null ? "-" : date)
+                                + "\n" + tr("समय: ", "Time: ") + (time == null ? "-" : time)
+                                + "\n" + tr("पता: ", "Address: ") + (address == null ? "-" : address)
+                                + "\n" + tr("स्थिति: ", "Status: ") + (status == null ? "-" : status);
+                        addParagraph(puja == null ? tr("पूजा बुकिंग", "Puja Booking") : puja, details);
 
                         if ("पंडित को भेजी गई".equals(status)) {
-                            button("काम स्वीकार करें",
+                            button(tr("काम स्वीकार करें", "Accept Work"),
                                     () -> updatePanditBookingStatus(id, "स्वीकृत"));
-                            button("काम अस्वीकार करें",
+                            button(tr("काम अस्वीकार करें", "Reject Work"),
                                     () -> updatePanditBookingStatus(id, "पंडित ने अस्वीकार किया"));
                         } else if ("स्वीकृत".equals(status)) {
-                            button("काम पूरा हुआ",
+                            button(tr("काम पूरा हुआ", "Mark as Completed"),
                                     () -> updatePanditBookingStatus(id, "कार्य पूर्ण"));
                         }
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "बुकिंग नहीं खुलीं: " + e.getMessage(),
+                        tr("बुकिंग नहीं खुलीं: ", "Could not load bookings: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
     private void updatePanditBookingStatus(String bookingId, String newStatus) {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "पंडित लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("पंडित लॉगिन उपलब्ध नहीं है।", "Pandit login is not available."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -1211,26 +1315,26 @@ public class MainActivity extends Activity {
 
         firestore.collection("bookings").document(bookingId).update(changes)
                 .addOnSuccessListener(v -> {
-                    Toast.makeText(this, "बुकिंग स्थिति अपडेट हो गई।",
+                    Toast.makeText(this, tr("बुकिंग स्थिति अपडेट हो गई।", "Booking status updated."),
                             Toast.LENGTH_SHORT).show();
                     panditBookings();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "स्थिति अपडेट नहीं हुई: " + e.getMessage(),
+                        tr("स्थिति अपडेट नहीं हुई: ", "Could not update status: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
     private void adminDashboard() {
         setup();
         logo();
-        heading("एडमिन डैशबोर्ड");
-        addParagraph("Shandilya Group", "पंडितों की मंजूरी और पूजा बुकिंग प्रबंधन");
+        heading(tr("एडमिन डैशबोर्ड", "Admin Dashboard"));
+        addParagraph("Shandilya Group", tr("पंडितों की मंजूरी और पूजा बुकिंग प्रबंधन", "Pandit approvals and puja booking management"));
 
-        button("लंबित पंडितों की सूची देखें", () -> pendingPandits());
-        button("नई बुकिंग देखें और पंडित को दें", () -> adminBookings());
-        button("पंडित कमाई और कंपनी हिसाब", () -> financeDashboard());
-        button("रिफ्रेश करें", () -> adminDashboard());
-        button("लॉगआउट", () -> {
+        button(tr("लंबित पंडितों की सूची देखें", "View Pending Pandits"), () -> pendingPandits());
+        button(tr("नई बुकिंग देखें और पंडित को दें", "View New Bookings and Assign Pandits"), () -> adminBookings());
+        button(tr("पंडित कमाई और कंपनी हिसाब", "Pandit Earnings and Company Accounts"), () -> financeDashboard());
+        button(tr("रिफ्रेश करें", "Refresh"), () -> adminDashboard());
+        button(tr("लॉगआउट", "Logout"), () -> {
             firebaseAuth.signOut();
             home();
         });
@@ -1239,26 +1343,26 @@ public class MainActivity extends Activity {
     private void financeDashboard() {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("एडमिन लॉगिन उपलब्ध नहीं है।", "Admin login is not available."), Toast.LENGTH_LONG).show();
             return;
         }
 
         setup();
         logo();
-        heading("पंडित कमाई और कंपनी हिसाब");
-        addParagraph("वित्तीय प्रबंधन",
-                "पूरी हुई बुकिंग की दक्षिणा और कंपनी कमीशन यहाँ दर्ज करें।");
-        addParagraph("कमीशन नियम", "डिफॉल्ट कंपनी कमीशन 20% है। हर बुकिंग में Admin इसे बदल सकता है।");
-        button("वापस डैशबोर्ड पर", () -> adminDashboard());
-        button("पंडित सैलरी / एडवांस प्रबंधन", () -> panditAccounts());
+        heading(tr("पंडित कमाई और कंपनी हिसाब", "Pandit Earnings and Company Accounts"));
+        addParagraph(tr("वित्तीय प्रबंधन", "Financial Management"),
+                tr("पूरी हुई बुकिंग की दक्षिणा और कंपनी कमीशन यहाँ दर्ज करें।", "Record dakshina and company commission for completed bookings here."));
+        addParagraph(tr("कमीशन नियम", "Commission Rules"), tr("डिफॉल्ट कंपनी कमीशन 20% है। हर बुकिंग में Admin इसे बदल सकता है।", "The default company commission is 20%. Admin can change it for each booking."));
+        button(tr("वापस डैशबोर्ड पर", "Back to Dashboard"), () -> adminDashboard());
+        button(tr("पंडित सैलरी / एडवांस प्रबंधन", "Pandit Salary / Advance Management"), () -> panditAccounts());
 
         firestore.collection("bookings")
                 .whereEqualTo("status", "कार्य पूर्ण")
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("अभी पूरी हुई बुकिंग नहीं है",
-                                "पंडित द्वारा काम पूरा करने के बाद बुकिंग यहाँ दिखाई देगी।");
+                        addParagraph(tr("अभी पूरी हुई बुकिंग नहीं है", "No completed bookings yet"),
+                                tr("पंडित द्वारा काम पूरा करने के बाद बुकिंग यहाँ दिखाई देगी।", "Bookings will appear here after the pandit completes the work."));
                         return;
                     }
 
@@ -1271,17 +1375,17 @@ public class MainActivity extends Activity {
                         Long company = doc.getLong("companyCommission");
                         Long net = doc.getLong("panditNet");
 
-                        String details = "दक्षिणा: ₹" + (dakshina == null ? "अभी दर्ज नहीं" : dakshina)
-                                + "\nकंपनी कमीशन: ₹" + (company == null ? "-" : company)
-                                + "\nपंडित की कमाई: ₹" + (net == null ? "-" : net);
+                        String details = tr("दक्षिणा: ₹", "Dakshina: ₹") + (dakshina == null ? tr("अभी दर्ज नहीं", "Not recorded yet") : dakshina)
+                                + "\n" + tr("कंपनी कमीशन: ₹", "Company Commission: ₹") + (company == null ? "-" : company)
+                                + "\n" + tr("पंडित की कमाई: ₹", "Pandit Earnings: ₹") + (net == null ? "-" : net);
 
-                        addParagraph(puja == null ? "पूरी हुई पूजा" : puja, details);
-                        button("दक्षिणा और कमीशन दर्ज / बदलें",
+                        addParagraph(puja == null ? tr("पूरी हुई पूजा", "Completed Puja") : puja, details);
+                        button(tr("दक्षिणा और कमीशन दर्ज / बदलें", "Add / Edit Dakshina and Commission"),
                                 () -> openBookingFinanceIfCommission(id, panditUid, dakshina));
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "वित्तीय सूची नहीं मिली: " + e.getMessage(),
+                        tr("वित्तीय सूची नहीं मिली: ", "Could not load financial records: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1295,10 +1399,10 @@ public class MainActivity extends Activity {
 
         setup();
         logo();
-        heading("पंडित सैलरी / एडवांस प्रबंधन");
-        addParagraph("पंडितों का भुगतान मॉडल",
-                "हर पंडित के लिए मासिक सैलरी या कमीशन मॉडल चुनें।");
-        button("वापस वित्तीय डैशबोर्ड", () -> financeDashboard());
+        heading(tr("पंडित सैलरी / एडवांस प्रबंधन", "Pandit Salary / Advance Management"));
+        addParagraph(tr("पंडितों का भुगतान मॉडल", "Pandit Payment Model"),
+                tr("हर पंडित के लिए मासिक सैलरी या कमीशन मॉडल चुनें।", "Choose a monthly salary or commission model for each pandit."));
+        button(tr("वापस वित्तीय डैशबोर्ड", "Back to Financial Dashboard"), () -> financeDashboard());
 
         firestore.collection("users")
                 .whereEqualTo("role", "pandit")
@@ -1306,8 +1410,8 @@ public class MainActivity extends Activity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("कोई स्वीकृत पंडित नहीं",
-                                "पहले पंडित का रजिस्ट्रेशन और Admin approval पूरा करें।");
+                        addParagraph(tr("कोई स्वीकृत पंडित नहीं", "No approved pandits"),
+                                tr("पहले पंडित का रजिस्ट्रेशन और Admin approval पूरा करें।", "Complete pandit registration and admin approval first."));
                         return;
                     }
 
@@ -1315,19 +1419,19 @@ public class MainActivity extends Activity {
                             : snapshot.getDocuments()) {
                         String uid = doc.getId();
                         String phone = doc.getString("phone");
-                        addParagraph("पंडित: " + (phone == null ? uid : phone),
-                                "भुगतान का मॉडल चुनें।");
+                        addParagraph(tr("पंडित: ", "Pandit: ") + (phone == null ? uid : phone),
+                                tr("भुगतान का मॉडल चुनें।", "Choose a payment model."));
 
-                        button("मासिक सैलरी मॉडल सेट करें",
+                        button(tr("मासिक सैलरी मॉडल सेट करें", "Set Monthly Salary Model"),
                                 () -> editPanditAccount(uid, phone, "salary"));
-                        button("कमीशन मॉडल सेट करें",
+                        button(tr("कमीशन मॉडल सेट करें", "Set Commission Model"),
                                 () -> editPanditAccount(uid, phone, "commission"));
-                        button("सैलरी / भुगतान हिसाब देखें",
+                        button(tr("सैलरी / भुगतान हिसाब देखें", "View Salary / Payment Records"),
                                 () -> showPanditFinance(uid, phone));
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "पंडितों की सूची नहीं मिली: " + e.getMessage(),
+                        tr("पंडितों की सूची नहीं मिली: ", "Could not load pandit list: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1337,12 +1441,12 @@ public class MainActivity extends Activity {
         form.setPadding(40, 12, 40, 4);
 
         EditText salaryField = new EditText(this);
-        salaryField.setHint("मासिक सैलरी (₹)");
+        salaryField.setHint(tr("मासिक सैलरी (₹)", "Monthly Salary (₹)"));
         salaryField.setInputType(2);
         form.addView(salaryField);
 
         EditText percentField = new EditText(this);
-        percentField.setHint("कंपनी कमीशन प्रतिशत");
+        percentField.setHint(tr("कंपनी कमीशन प्रतिशत", "Company Commission Percentage"));
         percentField.setInputType(2);
         percentField.setText("20");
         form.addView(percentField);
@@ -1356,10 +1460,10 @@ public class MainActivity extends Activity {
 
                     new AlertDialog.Builder(this)
                             .setTitle(employmentType.equals("salary")
-                                    ? "मासिक सैलरी सेट करें" : "कमीशन मॉडल सेट करें")
-                            .setMessage("सैलरी मॉडल में मासिक वेतन भरें। कमीशन मॉडल में प्रतिशत भरें।")
+                                    ? tr("मासिक सैलरी सेट करें", "Set Monthly Salary") : tr("कमीशन मॉडल सेट करें", "Set Commission Model"))
+                            .setMessage(tr("सैलरी मॉडल में मासिक वेतन भरें। कमीशन मॉडल में प्रतिशत भरें।", "Enter monthly pay for salary model or percentage for commission model."))
                             .setView(form)
-                            .setPositiveButton("सेव करें", (dialog, which) -> {
+                            .setPositiveButton(tr("सेव करें", "Save"), (dialog, which) -> {
                                 try {
                                     String salaryText = salaryField.getText().toString().trim();
                                     String percentText = percentField.getText().toString().trim();
@@ -1368,7 +1472,7 @@ public class MainActivity extends Activity {
                                     int percent = Integer.parseInt(percentText);
 
                                     if (salary < 0 || percent < 0 || percent > 100) {
-                                        Toast.makeText(this, "राशि और प्रतिशत सही भरें।",
+                                        Toast.makeText(this, tr("राशि और प्रतिशत सही भरें।", "Enter a valid salary and percentage."),
                                                 Toast.LENGTH_LONG).show();
                                         return;
                                     }
@@ -1388,23 +1492,23 @@ public class MainActivity extends Activity {
                                             .set(account,
                                                     com.google.firebase.firestore.SetOptions.merge())
                                             .addOnSuccessListener(v -> {
-                                                Toast.makeText(this, "पंडित का भुगतान मॉडल सेव हो गया।",
+                                                Toast.makeText(this, tr("पंडित का भुगतान मॉडल सेव हो गया।", "Pandit payment model saved."),
                                                         Toast.LENGTH_LONG).show();
                                                 panditAccounts();
                                             })
                                             .addOnFailureListener(e -> Toast.makeText(this,
-                                                    "सेव नहीं हुआ: " + e.getMessage(),
+                                                    tr("सेव नहीं हुआ: ", "Could not save: ") + e.getMessage(),
                                                     Toast.LENGTH_LONG).show());
                                 } catch (NumberFormatException e) {
-                                    Toast.makeText(this, "सही संख्या भरें।",
+                                    Toast.makeText(this, tr("सही संख्या भरें।", "Enter a valid number."),
                                             Toast.LENGTH_LONG).show();
                                 }
                             })
-                            .setNegativeButton("रद्द करें", null)
+                            .setNegativeButton(tr("रद्द करें", "Cancel"), null)
                             .show();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "पुराना हिसाब नहीं पढ़ सके: " + e.getMessage(),
+                        tr("पुराना हिसाब नहीं पढ़ सके: ", "Could not load previous account: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1461,9 +1565,9 @@ public class MainActivity extends Activity {
                                     com.google.firebase.firestore.Query.Direction.DESCENDING)
                             .get()
                             .addOnSuccessListener(history -> {
-                                addParagraph("भुगतान का इतिहास",
-                                        history.isEmpty() ? "अभी कोई लेन-देन दर्ज नहीं है।"
-                                                : "कुल रिकॉर्ड: " + history.size());
+                                addParagraph(tr("भुगतान का इतिहास", "Payment History"),
+                                        history.isEmpty() ? tr("अभी कोई लेन-देन दर्ज नहीं है।", "No transactions recorded yet.")
+                                                : tr("कुल रिकॉर्ड: ", "Total Records: ") + history.size());
 
                                 for (com.google.firebase.firestore.DocumentSnapshot item
                                         : history.getDocuments()) {
@@ -1473,21 +1577,21 @@ public class MainActivity extends Activity {
                                     String note = item.getString("note");
 
                                     addParagraph(
-                                            "salary".equals(transactionType) ? "सैलरी भुगतान"
-                                                    : "advance_return".equals(transactionType) ? "एडवांस वापसी"
-                                                    : "advance_deduction".equals(transactionType) ? "सैलरी से एडवांस कटौती"
-                                                    : "एडवांस",
-                                            "राशि: ₹" + (amount == null ? 0 : amount)
-                                                    + "\nमहीना: " + (month == null ? "-" : month)
-                                                    + "\nविवरण: " + (note == null ? "-" : note));
+                                            "salary".equals(transactionType) ? tr("सैलरी भुगतान", "Salary Payment")
+                                                    : "advance_return".equals(transactionType) ? tr("एडवांस वापसी", "Advance Returned")
+                                                    : "advance_deduction".equals(transactionType) ? tr("सैलरी से एडवांस कटौती", "Advance Deducted from Salary")
+                                                    : tr("एडवांस", "Advance"),
+                                            tr("राशि: ₹", "Amount: ₹") + (amount == null ? 0 : amount)
+                                                    + tr("\nमहीना: ", "\nMonth: ") + (month == null ? "-" : month)
+                                                    + tr("\nविवरण: ", "\nDetails: ") + (note == null ? "-" : note));
                                 }
                             })
                             .addOnFailureListener(e -> Toast.makeText(this,
-                                    "भुगतान इतिहास नहीं मिला: " + e.getMessage(),
+                                    tr("भुगतान इतिहास नहीं मिला: ", "Payment history not found: ") + e.getMessage(),
                                     Toast.LENGTH_LONG).show());
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "पंडित का हिसाब नहीं मिला: " + e.getMessage(),
+                        tr("पंडित का हिसाब नहीं मिला: ", "Pandit account not found: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1497,29 +1601,29 @@ public class MainActivity extends Activity {
         form.setPadding(40, 12, 40, 4);
 
         EditText amountField = new EditText(this);
-        amountField.setHint("रकम (₹)");
+        amountField.setHint(tr("रकम (₹)", "Amount (₹)"));
         amountField.setInputType(2);
         form.addView(amountField);
 
         EditText monthField = new EditText(this);
-        monthField.setHint("महीना (जैसे December 2026)");
+        monthField.setHint(tr("महीना (जैसे December 2026)", "Month (e.g. December 2026)"));
         form.addView(monthField);
 
         EditText noteField = new EditText(this);
-        noteField.setHint("विवरण / भुगतान का तरीका");
+        noteField.setHint(tr("विवरण / भुगतान का तरीका", "Details / Payment Method"));
         form.addView(noteField);
 
         new AlertDialog.Builder(this)
                 .setTitle("salary".equals(type)
-                        ? "सैलरी भुगतान दर्ज करें" : "एडवांस दर्ज करें")
+                        ? tr("सैलरी भुगतान दर्ज करें", "Record Salary Payment") : tr("एडवांस दर्ज करें", "Record Advance"))
                 .setView(form)
-                .setPositiveButton("रिकॉर्ड सेव करें", (dialog, which) -> {
+                .setPositiveButton(tr("रिकॉर्ड सेव करें", "Save Record"), (dialog, which) -> {
                     try {
                         long amount = Long.parseLong(
                                 amountField.getText().toString().trim());
 
                         if (amount <= 0) {
-                            Toast.makeText(this, "रकम शून्य से अधिक भरें।",
+                            Toast.makeText(this, tr("रकम शून्य से अधिक भरें।", "Amount must be greater than zero."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -1562,20 +1666,20 @@ public class MainActivity extends Activity {
 
                         batch.commit()
                                 .addOnSuccessListener(v -> {
-                                    Toast.makeText(this, "भुगतान रिकॉर्ड सेव हो गया।",
+                                    Toast.makeText(this, tr("भुगतान रिकॉर्ड सेव हो गया।", "Payment record saved."),
                                             Toast.LENGTH_LONG).show();
                                     showPanditFinance(uid, phone);
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        "रिकॉर्ड सेव नहीं हुआ: " + e.getMessage(),
+                                        tr("रिकॉर्ड सेव नहीं हुआ: ", "Could not save record: ") + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
 
                     } catch (NumberFormatException e) {
-                        Toast.makeText(this, "रकम सही अंकों में भरें।",
+                        Toast.makeText(this, tr("रकम सही अंकों में भरें।", "Enter a valid amount."),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("रद्द करें", null)
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
                 .show();
     }
 
@@ -1586,31 +1690,31 @@ public class MainActivity extends Activity {
         form.setPadding(40, 12, 40, 4);
 
         EditText amountField = new EditText(this);
-        amountField.setHint("रकम (₹)");
+        amountField.setHint(tr("रकम (₹)", "Amount (₹)"));
         amountField.setInputType(2);
         form.addView(amountField);
 
         EditText monthField = new EditText(this);
-        monthField.setHint("महीना (जैसे December 2026)");
+        monthField.setHint(tr("महीना (जैसे December 2026)", "Month (e.g. December 2026)"));
         form.addView(monthField);
 
         EditText noteField = new EditText(this);
-        noteField.setHint("विवरण / भुगतान का तरीका");
+        noteField.setHint(tr("विवरण / भुगतान का तरीका", "Details / Payment Method"));
         form.addView(noteField);
 
         boolean isReturn = "advance_return".equals(type);
 
         new AlertDialog.Builder(this)
-                .setTitle(isReturn ? "एडवांस वापसी दर्ज करें"
-                        : "सैलरी से एडवांस कटौती")
+                .setTitle(isReturn ? tr("एडवांस वापसी दर्ज करें", "Record Advance Repayment")
+                        : tr("सैलरी से एडवांस कटौती", "Deduct Advance from Salary"))
                 .setView(form)
-                .setPositiveButton("रिकॉर्ड सेव करें", (dialog, which) -> {
+                .setPositiveButton(tr("रिकॉर्ड सेव करें", "Save Record"), (dialog, which) -> {
                     try {
                         long amount = Long.parseLong(
                                 amountField.getText().toString().trim());
 
                         if (amount <= 0) {
-                            Toast.makeText(this, "रकम शून्य से अधिक भरें।",
+                            Toast.makeText(this, tr("रकम शून्य से अधिक भरें।", "Amount must be greater than zero."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -1632,7 +1736,7 @@ public class MainActivity extends Activity {
 
                                     if (!account.exists()) {
                                         throw new IllegalStateException(
-                                                "पंडित का खाता नहीं मिला।");
+                                                tr("पंडित का खाता नहीं मिला।", "Pandit account not found."));
                                     }
 
                                     Long oldValue = account.getLong("advanceOutstanding");
@@ -1640,7 +1744,7 @@ public class MainActivity extends Activity {
 
                                     if (amount > outstanding) {
                                         throw new IllegalStateException(
-                                                "कटौती या वापसी बकाया एडवांस से अधिक नहीं हो सकती। बाकी: ₹"
+                                                tr("कटौती या वापसी बकाया एडवांस से अधिक नहीं हो सकती। बाकी: ₹", "Repayment or deduction cannot exceed outstanding advance. Remaining: ₹")
                                                         + outstanding);
                                     }
 
@@ -1677,27 +1781,27 @@ public class MainActivity extends Activity {
                                     return null;
                                 })
                                 .addOnSuccessListener(v -> {
-                                    Toast.makeText(this, "एडवांस का हिसाब सेव हो गया।",
+                                    Toast.makeText(this, tr("एडवांस का हिसाब सेव हो गया।", "Advance adjustment saved."),
                                             Toast.LENGTH_LONG).show();
                                     showPanditFinance(uid, phone);
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        "हिसाब सेव नहीं हुआ: " + e.getMessage(),
+                                        tr("हिसाब सेव नहीं हुआ: ", "Could not save adjustment: ") + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
 
                     } catch (NumberFormatException e) {
-                        Toast.makeText(this, "रकम सही अंकों में भरें।",
+                        Toast.makeText(this, tr("रकम सही अंकों में भरें।", "Enter a valid amount."),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("रद्द करें", null)
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
                 .show();
     }
 
     private void openBookingFinanceIfCommission(
             String bookingId, String panditUid, Long dakshina) {
         if (panditUid == null || panditUid.trim().isEmpty()) {
-            Toast.makeText(this, "इस बुकिंग में पंडित नियुक्त नहीं है।",
+            Toast.makeText(this, tr("इस बुकिंग में पंडित नियुक्त नहीं है।", "No pandit is assigned to this booking."),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -1706,7 +1810,7 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(account -> {
                     if (!account.exists()) {
                         Toast.makeText(this,
-                                "पहले इस पंडित का भुगतान मॉडल सेट करें।",
+                                tr("पहले इस पंडित का भुगतान मॉडल सेट करें।", "Set this pandit’s payment model first."),
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -1714,7 +1818,7 @@ public class MainActivity extends Activity {
                     String type = account.getString("employmentType");
                     if ("salary".equals(type)) {
                         Toast.makeText(this,
-                                "यह पंडित मासिक सैलरी मॉडल पर है। इस बुकिंग पर कमीशन नहीं लगेगा।",
+                                tr("यह पंडित मासिक सैलरी मॉडल पर है। इस बुकिंग पर कमीशन नहीं लगेगा।", "This pandit is on a monthly salary model. No commission applies to this booking."),
                                 Toast.LENGTH_LONG).show();
                     } else if ("commission".equals(type)) {
                         Long savedPercent = account.getLong("commissionPercent");
@@ -1722,12 +1826,12 @@ public class MainActivity extends Activity {
                                 savedPercent == null ? 20 : savedPercent.intValue());
                     } else {
                         Toast.makeText(this,
-                                "पंडित का भुगतान मॉडल सही सेट नहीं है।",
+                                tr("पंडित का भुगतान मॉडल सही सेट नहीं है।", "Pandit payment model is not configured correctly."),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "भुगतान मॉडल जाँच नहीं सके: " + e.getMessage(),
+                        tr("भुगतान मॉडल जाँच नहीं सके: ", "Could not check payment model: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1739,7 +1843,7 @@ public class MainActivity extends Activity {
         form.setPadding(40, 12, 40, 4);
 
         EditText dakshinaField = new EditText(this);
-        dakshinaField.setHint("पंडित की कुल दक्षिणा (₹)");
+        dakshinaField.setHint(tr("पंडित की कुल दक्षिणा (₹)", "Pandit Total Dakshina (₹)"));
         dakshinaField.setInputType(2);
         if (oldDakshina != null) {
             dakshinaField.setText(String.valueOf(oldDakshina));
@@ -1747,16 +1851,16 @@ public class MainActivity extends Activity {
         form.addView(dakshinaField);
 
         EditText percentField = new EditText(this);
-        percentField.setHint("कंपनी कमीशन प्रतिशत");
+        percentField.setHint(tr("कंपनी कमीशन प्रतिशत", "Company Commission Percentage"));
         percentField.setInputType(2);
         percentField.setText(String.valueOf(defaultPercent));
         form.addView(percentField);
 
         new AlertDialog.Builder(this)
-                .setTitle("दक्षिणा और कमीशन")
-                .setMessage("दक्षिणा और कमीशन प्रतिशत भरें।")
+                .setTitle(tr("दक्षिणा और कमीशन", "Dakshina and Commission"))
+                .setMessage(tr("दक्षिणा और कमीशन प्रतिशत भरें।", "Enter dakshina and commission percentage."))
                 .setView(form)
-                .setPositiveButton("हिसाब सेव करें", (dialog, which) -> {
+                .setPositiveButton(tr("हिसाब सेव करें", "Save Calculation"), (dialog, which) -> {
                     try {
                         long dakshina = Long.parseLong(
                                 dakshinaField.getText().toString().trim());
@@ -1765,7 +1869,7 @@ public class MainActivity extends Activity {
 
                         if (dakshina < 0 || percent < 0 || percent > 100) {
                             Toast.makeText(this,
-                                    "राशि सही भरें और कमीशन 0 से 100 के बीच रखें।",
+                                    tr("राशि सही भरें और कमीशन 0 से 100 के बीच रखें।", "Enter a valid amount and keep commission between 0 and 100."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
@@ -1787,12 +1891,12 @@ public class MainActivity extends Activity {
 
                                     if (!booking.exists() || !account.exists()) {
                                         throw new IllegalStateException(
-                                                "बुकिंग या पंडित का खाता नहीं मिला।");
+                                                tr("बुकिंग या पंडित का खाता नहीं मिला।", "Booking or pandit account not found."));
                                     }
 
                                     if (!"commission".equals(account.getString("employmentType"))) {
                                         throw new IllegalStateException(
-                                                "पंडित का भुगतान मॉडल कमीशन नहीं है।");
+                                                tr("पंडित का भुगतान मॉडल कमीशन नहीं है।", "Pandit payment model is not commission."));
                                     }
 
                                     Long oldNetValue = booking.getLong("panditNet");
@@ -1831,44 +1935,44 @@ public class MainActivity extends Activity {
                                 })
                                 .addOnSuccessListener(v -> {
                                     Toast.makeText(this,
-                                            "पंडित की कमाई और कंपनी कमीशन सेव हो गया।",
+                                            tr("पंडित की कमाई और कंपनी कमीशन सेव हो गया।", "Pandit earnings and company commission saved."),
                                             Toast.LENGTH_LONG).show();
                                     financeDashboard();
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        "हिसाब सेव नहीं हुआ: " + e.getMessage(),
+                                        tr("हिसाब सेव नहीं हुआ: ", "Could not save calculation: ") + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
 
                     } catch (NumberFormatException e) {
                         Toast.makeText(this,
-                                "दक्षिणा और कमीशन सही अंकों में भरें।",
+                                tr("दक्षिणा और कमीशन सही अंकों में भरें।", "Enter valid numbers for dakshina and commission."),
                                 Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNegativeButton("रद्द करें", null)
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
                 .show();
     }
 
     private void adminBookings() {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("एडमिन लॉगिन उपलब्ध नहीं है।", "Admin login is unavailable."), Toast.LENGTH_LONG).show();
             return;
         }
 
         setup();
         logo();
-        heading("नई पूजा बुकिंग");
-        addParagraph("बुकिंग प्रबंधन", "नई बुकिंग चुनें और उसके लिए मंजूर पंडित आवंटित करें।");
-        button("वापस डैशबोर्ड पर", () -> adminDashboard());
+        heading(tr("नई पूजा बुकिंग", "New Puja Bookings"));
+        addParagraph(tr("बुकिंग प्रबंधन", "Booking Management"), tr("नई बुकिंग चुनें और उसके लिए मंजूर पंडित आवंटित करें।", "Select a new booking and assign an approved pandit."));
+        button(tr("वापस डैशबोर्ड पर", "Back to Dashboard"), () -> adminDashboard());
 
         firestore.collection("bookings")
                 .whereEqualTo("status", "नई बुकिंग")
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("नई बुकिंग नहीं है",
-                                "अभी कोई ऐसी बुकिंग नहीं है जिसे पंडित को देना हो।");
+                        addParagraph(tr("नई बुकिंग नहीं है", "No New Bookings"),
+                                tr("अभी कोई ऐसी बुकिंग नहीं है जिसे पंडित को देना हो।", "There are no bookings waiting for pandit assignment."));
                         return;
                     }
 
@@ -1881,18 +1985,18 @@ public class MainActivity extends Activity {
                         String time = doc.getString("time");
                         String address = doc.getString("address");
 
-                        String details = "ग्राहक: " + (customer == null ? "-" : customer)
-                                + "\nतारीख: " + (date == null ? "-" : date)
-                                + "\nसमय: " + (time == null ? "-" : time)
-                                + "\nपता: " + (address == null ? "-" : address);
+                        String details = tr("ग्राहक: ", "Customer: ") + (customer == null ? "-" : customer)
+                                + "\n" + tr("तारीख: ", "Date: ") + (date == null ? "-" : date)
+                                + "\n" + tr("समय: ", "Time: ") + (time == null ? "-" : time)
+                                + "\n" + tr("पता: ", "Address: ") + (address == null ? "-" : address);
 
-                        addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
-                        button("इस बुकिंग के लिए पंडित चुनें",
+                        addParagraph(puja == null ? tr("पूजा बुकिंग", "Puja Booking") : pujaLabel(puja), details);
+                        button(tr("इस बुकिंग के लिए पंडित चुनें", "Choose Pandit for This Booking"),
                                 () -> selectPanditForBooking(id));
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "बुकिंग सूची नहीं मिली: " + e.getMessage(),
+                        tr("बुकिंग सूची नहीं मिली: ", "Could not load bookings: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1904,8 +2008,8 @@ public class MainActivity extends Activity {
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
                         new AlertDialog.Builder(this)
-                                .setMessage("अभी कोई मंजूर पंडित उपलब्ध नहीं है।")
-                                .setPositiveButton("ठीक है", null)
+                                .setMessage(tr("अभी कोई मंजूर पंडित उपलब्ध नहीं है।", "No approved pandits are available right now."))
+                                .setPositiveButton(tr("ठीक है", "OK"), null)
                                 .show();
                         return;
                     }
@@ -1916,11 +2020,11 @@ public class MainActivity extends Activity {
 
                     for (int i = 0; i < pandits.size(); i++) {
                         String phone = pandits.get(i).getString("phone");
-                        names[i] = phone == null ? "पंडित " + (i + 1) : phone;
+                        names[i] = phone == null ? tr("पंडित ", "Pandit ") + (i + 1) : phone;
                     }
 
                     new AlertDialog.Builder(this)
-                            .setTitle("मंजूर पंडित चुनें")
+                            .setTitle(tr("मंजूर पंडित चुनें", "Select an Approved Pandit"))
                             .setItems(names, (dialog, which) -> {
                                 com.google.firebase.firestore.DocumentSnapshot selected =
                                         pandits.get(which);
@@ -1928,11 +2032,11 @@ public class MainActivity extends Activity {
                                 assignBookingToPandit(
                                         bookingId, selected.getId(), phone);
                             })
-                            .setNegativeButton("रद्द करें", null)
+                            .setNegativeButton(tr("रद्द करें", "Cancel"), null)
                             .show();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "पंडित सूची नहीं मिली: " + e.getMessage(),
+                        tr("पंडित सूची नहीं मिली: ", "Could not load pandits: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -1940,7 +2044,7 @@ public class MainActivity extends Activity {
             String bookingId, String panditUid, String panditPhone) {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("एडमिन लॉगिन उपलब्ध नहीं है।", "Admin login is unavailable."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -1954,28 +2058,28 @@ public class MainActivity extends Activity {
 
         firestore.collection("bookings").document(bookingId).update(changes)
                 .addOnSuccessListener(v -> {
-                    Toast.makeText(this, "बुकिंग पंडित को भेज दी गई।",
+                    Toast.makeText(this, tr("बुकिंग पंडित को भेज दी गई।", "Booking assigned to pandit."),
                             Toast.LENGTH_LONG).show();
                     adminBookings();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "बुकिंग आवंटित नहीं हुई: " + e.getMessage(),
+                        tr("बुकिंग आवंटित नहीं हुई: ", "Could not assign booking: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
     private void pendingPandits() {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("एडमिन लॉगिन उपलब्ध नहीं है।", "Admin login is unavailable."), Toast.LENGTH_LONG).show();
             return;
         }
 
         setup();
         logo();
-        heading("पंडित अप्रूवल");
-        addParagraph("Pending पंडित", "जिन पंडितों का अकाउंट अभी मंजूरी की प्रतीक्षा में है।");
+        heading(tr("पंडित अप्रूवल", "Pandit Approval"));
+        addParagraph(tr("Pending पंडित", "Pending Pandits"), tr("जिन पंडितों का अकाउंट अभी मंजूरी की प्रतीक्षा में है।", "Pandits whose accounts are waiting for approval."));
 
-        button("वापस डैशबोर्ड पर", () -> adminDashboard());
+        button(tr("वापस डैशबोर्ड पर", "Back to Dashboard"), () -> adminDashboard());
 
         firestore.collection("users")
                 .whereEqualTo("role", "pandit")
@@ -1983,30 +2087,30 @@ public class MainActivity extends Activity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph("कोई पेंडिंग आवेदन नहीं",
-                                "अभी मंजूरी के लिए कोई नया पंडित उपलब्ध नहीं है।");
+                        addParagraph(tr("कोई पेंडिंग आवेदन नहीं", "No Pending Applications"),
+                                tr("अभी मंजूरी के लिए कोई नया पंडित उपलब्ध नहीं है।", "There are no new pandit applications awaiting approval."));
                         return;
                     }
 
                     for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                         String uid = doc.getId();
                         String phone = doc.getString("phone");
-                        if (phone == null) phone = "मोबाइल नंबर उपलब्ध नहीं";
+                        if (phone == null) phone = tr("मोबाइल नंबर उपलब्ध नहीं", "Mobile number unavailable");
 
-                        addParagraph("पंडित: " + phone, "अकाउंट स्थिति: Pending");
+                        addParagraph(tr("पंडित: ", "Pandit: ") + phone, tr("अकाउंट स्थिति: Pending", "Account Status: Pending"));
 
-                        button("मंजूर करें", () -> reviewPandit(uid, true));
-                        button("अस्वीकार करें", () -> reviewPandit(uid, false));
+                        button(tr("मंजूर करें", "Approve"), () -> reviewPandit(uid, true));
+                        button(tr("अस्वीकार करें", "Reject"), () -> reviewPandit(uid, false));
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "पंडित सूची नहीं मिली: " + e.getMessage(),
+                        tr("पंडित सूची नहीं मिली: ", "Could not load pandit list: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
     private void reviewPandit(String panditUid, boolean approve) {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null || firestore == null) {
-            Toast.makeText(this, "एडमिन लॉगिन उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("एडमिन लॉगिन उपलब्ध नहीं है।", "Admin login is unavailable."), Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -2019,12 +2123,12 @@ public class MainActivity extends Activity {
         firestore.collection("users").document(panditUid).update(changes)
                 .addOnSuccessListener(v -> {
                     Toast.makeText(this,
-                            approve ? "पंडित अकाउंट मंजूर हो गया।" : "पंडित आवेदन अस्वीकार हुआ।",
+                            approve ? tr("पंडित अकाउंट मंजूर हो गया।", "Pandit account approved.") : tr("पंडित आवेदन अस्वीकार हुआ।", "Pandit application rejected."),
                             Toast.LENGTH_LONG).show();
                     pendingPandits();
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
-                        "स्थिति अपडेट नहीं हुई: " + e.getMessage(),
+                        tr("स्थिति अपडेट नहीं हुई: ", "Could not update status: ") + e.getMessage(),
                         Toast.LENGTH_LONG).show());
     }
 
@@ -2036,15 +2140,15 @@ public class MainActivity extends Activity {
 
         setup();
         logo();
-        heading("ग्राहक डैशबोर्ड");
-        addParagraph("स्वागत है", "Shandilya Group में आपका स्वागत है। यहाँ से अपनी पूजा बुकिंग और जानकारी देख सकते हैं।");
-        button("नई पूजा बुक करें", () -> allPujas());
-        button("मेरी बुकिंग देखें", () -> myBookings());
-        button("मेरी प्रोफाइल", () -> customerProfile());
-        button("लॉगआउट", () -> {
+        heading(tr("ग्राहक डैशबोर्ड", "Customer Dashboard"));
+        addParagraph(tr("स्वागत है", "Welcome"), tr("Shandilya Group में आपका स्वागत है। यहाँ से अपनी पूजा बुकिंग और जानकारी देख सकते हैं।", "Welcome to Shandilya Group. You can view your puja bookings and information here."));
+        button(tr("नई पूजा बुक करें", "Book a Puja"), () -> allPujas());
+        button(tr("मेरी बुकिंग देखें", "My Bookings"), () -> myBookings());
+        button(tr("मेरी प्रोफाइल", "My Profile"), () -> customerProfile());
+        button(tr("लॉगआउट", "Logout"), () -> {
             firebaseAuth.signOut();
             home();
-            Toast.makeText(this, "आप लॉगआउट हो गए हैं।", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, tr("आप लॉगआउट हो गए हैं।", "You have been logged out."), Toast.LENGTH_SHORT).show();
         });
     }
 
@@ -2054,24 +2158,24 @@ public class MainActivity extends Activity {
             return;
         }
         if (firestore == null) {
-            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Firebase उपलब्ध नहीं है।", "Firebase is unavailable."), Toast.LENGTH_LONG).show();
             return;
         }
 
         String uid = firebaseAuth.getCurrentUser().getUid();
         setup();
-        heading("मेरी पूजा बुकिंग");
-        addParagraph("बुकिंग", "आपकी बुकिंग लोड हो रही हैं...");
+        heading(tr("मेरी पूजा बुकिंग", "My Puja Bookings"));
+        addParagraph(tr("बुकिंग", "Bookings"), tr("आपकी बुकिंग लोड हो रही हैं...", "Loading your bookings..."));
 
         firestore.collection("bookings")
                 .whereEqualTo("customerUid", uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     layout.removeAllViews();
-                    heading("मेरी पूजा बुकिंग");
+                    heading(tr("मेरी पूजा बुकिंग", "My Puja Bookings"));
 
                     if (snapshot.isEmpty()) {
-                        addParagraph("अभी कोई बुकिंग नहीं", "नई पूजा बुक करने के लिए नीचे बटन दबाएँ।");
+                        addParagraph(tr("अभी कोई बुकिंग नहीं", "No Bookings Yet"), tr("नई पूजा बुक करने के लिए नीचे बटन दबाएँ।", "Tap the button below to book a new puja."));
                     } else {
                         for (com.google.firebase.firestore.DocumentSnapshot doc : snapshot.getDocuments()) {
                             String puja = doc.getString("puja");
@@ -2079,17 +2183,17 @@ public class MainActivity extends Activity {
                             String time = doc.getString("time");
                             String status = doc.getString("status");
 
-                            String details = "तारीख: " + (date == null ? "-" : date)
-                                    + "\nसमय: " + (time == null ? "-" : time)
-                                    + "\nस्थिति: " + (status == null ? "जानकारी उपलब्ध नहीं" : status);
-                            addParagraph(puja == null ? "पूजा बुकिंग" : puja, details);
+                            String details = tr("तारीख: ", "Date: ") + (date == null ? "-" : date)
+                                    + "\n" + tr("समय: ", "Time: ") + (time == null ? "-" : time)
+                                    + "\n" + tr("स्थिति: ", "Status: ") + (status == null ? tr("जानकारी उपलब्ध नहीं", "Information unavailable") : status);
+                            addParagraph(puja == null ? tr("पूजा बुकिंग", "Puja Booking") : pujaLabel(puja), details);
                         }
                     }
-                    button("नई पूजा बुक करें", () -> allPujas());
-                    button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
+                    button(tr("नई पूजा बुक करें", "Book a Puja"), () -> allPujas());
+                    button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> customerDashboard());
                 })
                 .addOnFailureListener(error ->
-                        Toast.makeText(this, "बुकिंग नहीं खुलीं: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                        Toast.makeText(this, tr("बुकिंग नहीं खुलीं: ", "Could not load bookings: ") + error.getMessage(), Toast.LENGTH_LONG).show());
     }
 
 
@@ -2117,7 +2221,7 @@ public class MainActivity extends Activity {
         emblem.setGravity(Gravity.CENTER);
         hero.addView(emblem);
 
-        TextView title = txt("आपकी ग्राहक प्रोफाइल", 23, Color.WHITE, true);
+        TextView title = txt(tr("आपकी ग्राहक प्रोफाइल", "Your Customer Profile"), 23, Color.WHITE, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(8), 0, dp(5));
         hero.addView(title);
@@ -2149,16 +2253,16 @@ public class MainActivity extends Activity {
         photoParams.gravity = Gravity.CENTER;
         photoCard.addView(profilePhotoPreview, photoParams);
 
-        TextView photoLabel = txt("अपनी प्रोफाइल फोटो लगाएँ", 14, navy, true);
+        TextView photoLabel = txt(tr("अपनी प्रोफाइल फोटो लगाएँ", "Add Your Profile Photo"), 14, navy, true);
         photoLabel.setGravity(Gravity.CENTER);
         photoLabel.setPadding(0, dp(10), 0, dp(3));
         photoCard.addView(photoLabel);
 
         String phone = user.getPhoneNumber() == null
-                ? "मोबाइल नंबर उपलब्ध नहीं"
+                ? tr("मोबाइल नंबर उपलब्ध नहीं", "Mobile number unavailable")
                 : user.getPhoneNumber();
 
-        TextView phoneLabel = txt("✓ OTP सत्यापित मोबाइल: " + phone,
+        TextView phoneLabel = txt(tr("✓ OTP सत्यापित मोबाइल: ", "✓ OTP Verified Mobile: ") + phone,
                 13, Color.rgb(40, 115, 75), true);
         phoneLabel.setGravity(Gravity.CENTER);
         photoCard.addView(phoneLabel);
@@ -2167,23 +2271,23 @@ public class MainActivity extends Activity {
         pp.setMargins(0, 0, 0, dp(14));
         layout.addView(photoCard, pp);
 
-        button("गैलरी से फोटो चुनें", () -> chooseProfilePhoto("customer"));
+        button(tr("गैलरी से फोटो चुनें", "Choose Photo from Gallery"), () -> chooseProfilePhoto("customer"));
 
-        heading("01  •  व्यक्तिगत जानकारी");
-        addParagraph("पूरा नाम", "अपना सही नाम लिखें।");
-        EditText name = field("आपका पूरा नाम", 1);
+        heading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
+        addParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your full name."));
+        EditText name = field(tr("आपका पूरा नाम", "Your Full Name"), 1);
 
-        addParagraph("ईमेल पता", "ईमेल देना वैकल्पिक है।");
-        EditText email = field("ईमेल (वैकल्पिक)", 33);
+        addParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
+        EditText email = field(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
-        heading("02  •  पता और स्थान");
-        addParagraph("पूरा पता", "मकान नंबर, गली और क्षेत्र लिखें।");
-        EditText address = field("मकान नंबर, गली, क्षेत्र", 1);
+        heading(tr("02  •  पता और स्थान", "02  •  Address and Location"));
+        addParagraph(tr("पूरा पता", "Full Address"), tr("मकान नंबर, गली और क्षेत्र लिखें।", "Enter house number, street and area."));
+        EditText address = field(tr("मकान नंबर, गली, क्षेत्र", "House Number, Street, Area"), 1);
         address.setMinLines(2);
         address.setGravity(Gravity.TOP | Gravity.START);
 
-        EditText city = field("शहर का नाम", 1);
-        EditText pincode = field("6 अंकों का पिन कोड", 2);
+        EditText city = field(tr("शहर का नाम", "City"), 1);
+        EditText pincode = field(tr("6 अंकों का पिन कोड", "6-digit PIN Code"), 2);
         pincode.setFilters(new android.text.InputFilter[]{
                 new android.text.InputFilter.LengthFilter(6)
         });
@@ -2195,14 +2299,14 @@ public class MainActivity extends Activity {
         saveCard.setElevation(dp(2));
 
         TextView note = txt(
-                "आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।",
+                tr("आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।", "Your information will be saved securely with Shandilya Group."),
                 12, Color.DKGRAY, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(4), 0, dp(10));
         saveCard.addView(note);
 
         Button save = new Button(this);
-        save.setText("प्रोफाइल सेव करें");
+        save.setText(tr("प्रोफाइल सेव करें", "Save Profile"));
         save.setTextSize(16);
         save.setAllCaps(false);
         save.setTypeface(null, Typeface.BOLD);
@@ -2218,13 +2322,13 @@ public class MainActivity extends Activity {
         save.setOnClickListener(v -> {
             String fullName = name.getText().toString().trim();
             if (fullName.length() < 2) {
-                name.setError("कम से कम 2 अक्षर का नाम लिखें");
+                name.setError(tr("कम से कम 2 अक्षर का नाम लिखें", "Enter a name with at least 2 characters"));
                 return;
             }
 
             String pin = pincode.getText().toString().trim();
             if (!pin.isEmpty() && pin.length() != 6) {
-                pincode.setError("6 अंकों का पिन कोड लिखें");
+                pincode.setError(tr("6 अंकों का पिन कोड लिखें", "Enter a 6-digit PIN code"));
                 return;
             }
 
@@ -2252,19 +2356,19 @@ public class MainActivity extends Activity {
 
                             String photoUrl = doc.getString("photoUrl");
                             if (photoUrl != null && !photoUrl.isEmpty()) {
-                                photoLabel.setText("प्रोफाइल फोटो");
+                                photoLabel.setText(tr("प्रोफाइल फोटो", "Profile Photo"));
                                 loadSavedProfilePhoto(photoUrl);
                             }
                         }
                     })
                     .addOnFailureListener(e ->
                             Toast.makeText(this,
-                                    "प्रोफाइल लोड नहीं हुई: " + e.getMessage(),
+                                    tr("प्रोफाइल लोड नहीं हुई: ", "Could not load profile: ") + e.getMessage(),
                                     Toast.LENGTH_LONG).show());
         }
 
-        button("डैशबोर्ड पर वापस जाएँ", () -> customerDashboard());
-        button("लॉगआउट", () -> {
+        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> customerDashboard());
+        button(tr("लॉगआउट", "Logout"), () -> {
             firebaseAuth.signOut();
             home();
         });
@@ -2273,8 +2377,8 @@ public class MainActivity extends Activity {
     private void infoPage(String title, String message) {
         setup();
         heading(title);
-        addParagraph("जानकारी", message);
-        button("होम पर वापस जाएँ", () -> home());
+        addParagraph(tr("जानकारी", "Information"), message);
+        button(tr("होम पर वापस जाएँ", "Back to Home"), () -> home());
     }
 
 
@@ -2283,7 +2387,7 @@ public class MainActivity extends Activity {
     private void saveProfileRecord(String collection, String uid,
                                    Map<String, Object> data, Runnable onComplete) {
         if (firestore == null) {
-            Toast.makeText(this, "Firebase उपलब्ध नहीं है।", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Firebase उपलब्ध नहीं है।", "Firebase is not available."), Toast.LENGTH_LONG).show();
             onComplete.run();
             return;
         }
@@ -2303,17 +2407,17 @@ public class MainActivity extends Activity {
 
             doc.set(data, com.google.firebase.firestore.SetOptions.merge())
                     .addOnSuccessListener(v -> {
-                        Toast.makeText(this, "प्रोफाइल सेव हो गई।",
+                        Toast.makeText(this, tr("प्रोफाइल सेव हो गई।", "Profile saved successfully."),
                                 Toast.LENGTH_LONG).show();
                         onComplete.run();
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(this, "सेव नहीं हुई: " + e.getMessage(),
+                        Toast.makeText(this, tr("सेव नहीं हुई: ", "Could not save: ") + e.getMessage(),
                                 Toast.LENGTH_LONG).show();
                         onComplete.run();
                     });
         }).addOnFailureListener(e -> {
-            Toast.makeText(this, "प्रोफाइल नहीं खुली: " + e.getMessage(),
+            Toast.makeText(this, tr("प्रोफाइल नहीं खुली: ", "Could not load profile: ") + e.getMessage(),
                     Toast.LENGTH_LONG).show();
             onComplete.run();
         });
@@ -2327,7 +2431,7 @@ public class MainActivity extends Activity {
         }
 
         if (firebaseStorage == null) {
-            Toast.makeText(this, "Firebase Storage उपलब्ध नहीं है।",
+            Toast.makeText(this, tr("Firebase Storage उपलब्ध नहीं है।", "Firebase Storage is not available."),
                     Toast.LENGTH_LONG).show();
             onComplete.run();
             return;
@@ -2349,12 +2453,12 @@ public class MainActivity extends Activity {
                                     saveProfileRecord(collection, uid, data, onComplete);
                                 })
                                 .addOnFailureListener(e -> {
-                                    Toast.makeText(this, "फोटो लिंक नहीं मिला: "
+                                    Toast.makeText(this, tr("फोटो लिंक नहीं मिला: ", "Photo link not found: ")
                                             + e.getMessage(), Toast.LENGTH_LONG).show();
                                     onComplete.run();
                                 }))
                 .addOnFailureListener(e -> {
-                    Toast.makeText(this, "फोटो अपलोड नहीं हुई: "
+                    Toast.makeText(this, tr("फोटो अपलोड नहीं हुई: ", "Photo upload failed: ")
                             + e.getMessage(), Toast.LENGTH_LONG).show();
                     onComplete.run();
                 });
@@ -2385,7 +2489,7 @@ public class MainActivity extends Activity {
         profilePhotoRole = role;
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("image/*");
-        startActivityForResult(Intent.createChooser(intent, "प्रोफाइल फोटो चुनें"), 501);
+        startActivityForResult(Intent.createChooser(intent, tr("प्रोफाइल फोटो चुनें", "Choose Profile Photo")), 501);
     }
 
     @Override
@@ -2397,7 +2501,7 @@ public class MainActivity extends Activity {
             if (profilePhotoPreview != null) {
                 profilePhotoPreview.setImageURI(selectedProfileImage);
             }
-            Toast.makeText(this, "फोटो चुन ली गई है। सेव करने पर अपलोड होगी।",
+            Toast.makeText(this, tr("फोटो चुन ली गई है। सेव करने पर अपलोड होगी।", "Photo selected. It will upload when you save."),
                     Toast.LENGTH_SHORT).show();
         }
     }
