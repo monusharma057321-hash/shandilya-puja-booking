@@ -16,6 +16,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    function approvedPandit(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'pandit'
+        && get(/databases/$(database)/documents/users/$(uid)).data.approvalStatus == 'approved';
+    }
+
     match /admins/{adminId} {
       allow read: if isOwner(adminId);
       allow write: if false;
@@ -62,14 +69,169 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /customerProfiles/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll([
+          'uid', 'name', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'address',
+          'city', 'pincode', 'photoUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'name', 'email', 'address', 'city',
+            'pincode', 'photoUrl', 'updatedAt'
+          ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /panditProfiles/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || approvedPandit(uid);
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll([
+          'uid', 'name', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'experience',
+          'city', 'bio', 'photoUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'name', 'email', 'experience', 'city',
+            'bio', 'photoUrl', 'updatedAt'
+          ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
     match /panditAccounts/{panditId} {
       allow read: if isOwner(panditId) || isAdmin();
-      allow create, update, delete: if isAdmin();
+
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'phone', 'employmentType',
+          'monthlySalary', 'commissionPercent',
+          'updatedAt', 'updatedBy'
+        ])
+        && request.resource.data.uid == panditId
+        && request.resource.data.employmentType in ['salary', 'commission']
+        && request.resource.data.monthlySalary is number
+        && request.resource.data.monthlySalary >= 0
+        && request.resource.data.commissionPercent is number
+        && request.resource.data.commissionPercent >= 0
+        && request.resource.data.commissionPercent <= 100
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'phone', 'employmentType', 'monthlySalary',
+            'commissionPercent', 'salaryPaidTotal',
+            'advanceOutstanding', 'advanceReturnedTotal',
+            'salaryAdvanceDeductedTotal',
+            'updatedAt', 'updatedBy'
+          ])
+        && request.resource.data.updatedAt == request.time
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['updatedBy'])
+          || request.resource.data.updatedBy == request.auth.uid
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['employmentType'])
+          || request.resource.data.employmentType in ['salary', 'commission']
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['monthlySalary'])
+          || (
+            request.resource.data.monthlySalary is number
+            && request.resource.data.monthlySalary >= 0
+          )
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['commissionPercent'])
+          || (
+            request.resource.data.commissionPercent is number
+            && request.resource.data.commissionPercent >= 0
+            && request.resource.data.commissionPercent <= 100
+          )
+        )
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny([
+              'salaryPaidTotal', 'advanceOutstanding',
+              'advanceReturnedTotal', 'salaryAdvanceDeductedTotal'
+            ])
+          || (
+            (!('salaryPaidTotal' in request.resource.data)
+              || request.resource.data.salaryPaidTotal is number)
+            && (!('advanceOutstanding' in request.resource.data)
+              || request.resource.data.advanceOutstanding is number)
+            && (!('advanceReturnedTotal' in request.resource.data)
+              || request.resource.data.advanceReturnedTotal is number)
+            && (!('salaryAdvanceDeductedTotal' in request.resource.data)
+              || request.resource.data.salaryAdvanceDeductedTotal is number)
+
+          )
+        );
+
+      allow delete: if isAdmin();
     }
 
     match /panditAccounts/{panditId}/transactions/{transactionId} {
       allow read: if isOwner(panditId) || isAdmin();
-      allow create, update, delete: if isAdmin();
+
+      allow create: if isAdmin()
+        && exists(/databases/$(database)/documents/panditAccounts/$(panditId))
+        && request.resource.data.keys().hasAll([
+          'uid', 'phone', 'type', 'amount',
+          'month', 'note', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'phone', 'type', 'amount',
+          'month', 'note', 'createdAt', 'createdBy'
+        ])
+        && request.resource.data.uid == panditId
+        && request.resource.data.type in [
+          'salary', 'advance', 'advance_return', 'advance_deduction'
+        ]
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+
+      allow update, delete: if false;
     }
 
     match /bookings/{bookingId} {
@@ -79,7 +241,19 @@ service cloud.firestore {
           'address', 'puja', 'date', 'time',
           'notes', 'status', 'createdAt'
         ])
+        && request.resource.data.keys().hasOnly([
+          'customerUid', 'customerName', 'phone',
+          'address', 'puja', 'date', 'time',
+          'notes', 'status', 'createdAt'
+        ])
         && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.phone is string
+        && request.resource.data.address is string
+        && request.resource.data.puja is string
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.notes is string
         && request.resource.data.status == 'नई बुकिंग'
         && request.resource.data.createdAt == request.time;
 
@@ -87,7 +261,21 @@ service cloud.firestore {
         || (signedIn() && resource.data.customerUid == request.auth.uid)
         || (signedIn() && resource.data.assignedPanditUid == request.auth.uid);
 
-      allow update: if isAdmin()
+      allow update: if
+        (
+          isAdmin()
+          && resource.data.status == 'नई बुकिंग'
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'assignedPanditUid', 'assignedPanditPhone',
+              'status', 'assignedAt', 'assignedBy'
+            ])
+          && request.resource.data.status == 'पंडित को भेजी गई'
+          && request.resource.data.assignedPanditUid is string
+          && approvedPandit(request.resource.data.assignedPanditUid)
+          && request.resource.data.assignedAt == request.time
+          && request.resource.data.assignedBy == request.auth.uid
+        )
         ||
         (
           signedIn()

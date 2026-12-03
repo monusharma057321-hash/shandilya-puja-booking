@@ -1881,85 +1881,39 @@ public class MainActivity extends Activity {
                         int percent = Integer.parseInt(
                                 percentField.getText().toString().trim());
 
-                        if (dakshina < 0 || percent < 0 || percent > 100) {
+                        if (dakshina <= 0 || percent < 0 || percent > 100) {
                             Toast.makeText(this,
-                                    tr("राशि सही भरें और कमीशन 0 से 100 के बीच रखें।", "Enter a valid amount and keep commission between 0 and 100."),
+                                    tr("दक्षिणा 0 से अधिक रखें और कमीशन 0 से 100 के बीच रखें।",
+                                            "Dakshina must be greater than 0 and commission must be between 0 and 100."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
 
-                        long commission = (dakshina * percent) / 100;
-                        long panditNet = dakshina - commission;
+                        Map<String, Object> payload = new HashMap<>();
+                        payload.put("bookingId", bookingId);
+                        payload.put("panditUid", panditUid);
+                        payload.put("dakshina", dakshina);
+                        payload.put("commissionPercent", percent);
 
-                        com.google.firebase.firestore.DocumentReference bookingRef =
-                                firestore.collection("bookings").document(bookingId);
-                        com.google.firebase.firestore.DocumentReference accountRef =
-                                firestore.collection("panditAccounts").document(panditUid);
-
-                        firestore.runTransaction(
-                                (com.google.firebase.firestore.Transaction.Function<Void>) transaction -> {
-                                    com.google.firebase.firestore.DocumentSnapshot booking =
-                                            transaction.get(bookingRef);
-                                    com.google.firebase.firestore.DocumentSnapshot account =
-                                            transaction.get(accountRef);
-
-                                    if (!booking.exists() || !account.exists()) {
-                                        throw new IllegalStateException(
-                                                tr("बुकिंग या पंडित का खाता नहीं मिला।", "Booking or pandit account not found."));
-                                    }
-
-                                    if (!"commission".equals(account.getString("employmentType"))) {
-                                        throw new IllegalStateException(
-                                                tr("पंडित का भुगतान मॉडल कमीशन नहीं है।", "Pandit payment model is not commission."));
-                                    }
-
-                                    Long oldNetValue = booking.getLong("panditNet");
-                                    Long oldCommissionValue = booking.getLong("companyCommission");
-                                    long oldNet = oldNetValue == null ? 0 : oldNetValue;
-                                    long oldCommission = oldCommissionValue == null
-                                            ? 0 : oldCommissionValue;
-
-                                    Long totalNetValue = account.getLong("panditNetEarnedTotal");
-                                    Long totalCommissionValue = account.getLong("companyCommissionTotal");
-                                    long totalNet = totalNetValue == null ? 0 : totalNetValue;
-                                    long totalCommission = totalCommissionValue == null
-                                            ? 0 : totalCommissionValue;
-
-                                    Map<String, Object> finance = new HashMap<>();
-                                    finance.put("panditDakshina", dakshina);
-                                    finance.put("commissionPercent", percent);
-                                    finance.put("companyCommission", commission);
-                                    finance.put("panditNet", panditNet);
-                                    finance.put("financeUpdatedAt",
-                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
-                                    finance.put("financeUpdatedBy",
-                                            firebaseAuth.getCurrentUser().getUid());
-
-                                    Map<String, Object> accountUpdate = new HashMap<>();
-                                    accountUpdate.put("panditNetEarnedTotal",
-                                            totalNet + panditNet - oldNet);
-                                    accountUpdate.put("companyCommissionTotal",
-                                            totalCommission + commission - oldCommission);
-                                    accountUpdate.put("updatedAt",
-                                            com.google.firebase.firestore.FieldValue.serverTimestamp());
-
-                                    transaction.update(bookingRef, finance);
-                                    transaction.update(accountRef, accountUpdate);
-                                    return null;
-                                })
-                                .addOnSuccessListener(v -> {
+                        com.google.firebase.functions.FirebaseFunctions.getInstance()
+                                .getHttpsCallable("saveBookingFinance")
+                                .call(payload)
+                                .addOnSuccessListener(result -> {
                                     Toast.makeText(this,
-                                            tr("पंडित की कमाई और कंपनी कमीशन सेव हो गया।", "Pandit earnings and company commission saved."),
+                                            tr("पंडित की कमाई और कंपनी कमीशन सुरक्षित रूप से सेव हो गया।",
+                                                    "Pandit earnings and company commission saved securely."),
                                             Toast.LENGTH_LONG).show();
                                     financeDashboard();
                                 })
                                 .addOnFailureListener(e -> Toast.makeText(this,
-                                        tr("हिसाब सेव नहीं हुआ: ", "Could not save calculation: ") + e.getMessage(),
+                                        tr("हिसाब सेव नहीं हुआ: ", "Could not save calculation: ")
+                                                + e.getMessage(),
                                         Toast.LENGTH_LONG).show());
 
                     } catch (NumberFormatException e) {
                         Toast.makeText(this,
-                                tr("दक्षिणा और कमीशन सही अंकों में भरें।", "Enter valid numbers for dakshina and commission."),
+                                tr("दक्षिणा और कमीशन सही अंकों में भरें।",
+                                        "Enter valid numbers for dakshina and commission."),
                                 Toast.LENGTH_LONG).show();
                     }
                 })

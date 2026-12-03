@@ -1,0 +1,43 @@
+name: Shandilya Firebase Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firebase-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.37.0
+
+      - name: Install Rules Test Dependencies
+        run: npm ci --prefix rules-tests
+
+      - name: Run Firestore Rules Tests
+        run: firebase emulators:exec --only firestore --project demo-shandilya-ci "cd rules-tests && npm test"
+
+      - name: Run Commission Tests
+        working-directory: functions
+        run: node finance/tests/commission.test.js
