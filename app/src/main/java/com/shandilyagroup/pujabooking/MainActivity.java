@@ -244,7 +244,9 @@ public class MainActivity extends Activity {
                 14, navy, true);
         languageBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         languageBar.setPadding(dp(10), dp(10), dp(10), dp(10));
-        root.addView(languageBar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(-1, -2);
+        languageParams.topMargin = dp(8);
+        root.addView(languageBar, languageParams);
         languageBar.setOnClickListener(v -> showLanguagePicker());
 
         ScrollView scroll = new ScrollView(this);
@@ -259,7 +261,7 @@ public class MainActivity extends Activity {
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
         nav.setBackgroundColor(navy);
-        nav.setPadding(0, 6, 0, 28);
+        nav.setPadding(0, dp(6), 0, dp(20));
         String[][] items = isEnglish()
                 ? new String[][]{{"⌂", "Home"}, {"▣", "My Bookings"}, {"●", "Profile"}}
                 : new String[][]{{"⌂", "होम"}, {"▣", "मेरी बुकिंग"}, {"●", "प्रोफाइल"}};
@@ -268,7 +270,7 @@ public class MainActivity extends Activity {
             LinearLayout tab = new LinearLayout(this);
             tab.setOrientation(LinearLayout.VERTICAL);
             tab.setGravity(Gravity.CENTER);
-            tab.setPadding(8, 8, 8, 8);
+            tab.setPadding(dp(8), dp(6), dp(8), dp(6));
             TextView symbol = txt(items[i][0], 21, gold, true);
             symbol.setGravity(Gravity.CENTER);
             TextView label = txt(items[i][1], 11, Color.WHITE, true);
