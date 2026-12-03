@@ -633,6 +633,8 @@ public class MainActivity extends Activity {
                     + (extra.isEmpty() ? "" : "\n" + tr("अन्य जानकारी: ", "Additional Notes: ") + extra)
                     + "\n\nShandilya Group Pooja Booking";
 
+            final String whatsappMessage = message;
+
             if (firestore == null) {
                 Toast.makeText(this, tr("Firebase शुरू नहीं हुआ। इंटरनेट और Firebase सेटिंग जाँचें।", "Firebase is not initialized. Check internet and Firebase settings."), Toast.LENGTH_LONG).show();
                 return;
@@ -656,7 +658,7 @@ public class MainActivity extends Activity {
             booking.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
 
             firestore.collection("bookings").add(booking)
-                    .addOnSuccessListener(document -> openWhatsApp(message))
+                    .addOnSuccessListener(document -> openWhatsApp(whatsappMessage))
                     .addOnFailureListener(error -> Toast.makeText(this,
                             "बुकिंग ऑनलाइन सेव नहीं हुई: " + error.getMessage(), Toast.LENGTH_LONG).show());
         });
