@@ -234,6 +234,33 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /availability/{slotId} {
+      allow create: if approvedPandit(request.auth.uid)
+        && request.resource.data.keys().hasAll([
+          'panditUid', 'date', 'time', 'status', 'timezone', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'panditUid', 'date', 'time', 'status', 'timezone', 'createdAt'
+        ])
+        && request.resource.data.panditUid == request.auth.uid
+        && request.resource.data.date is string
+        && request.resource.data.time is string
+        && request.resource.data.status == 'open'
+        && request.resource.data.timezone is string
+        && request.resource.data.createdAt == request.time;
+
+      allow get: if isAdmin()
+        || (signedIn() && (
+          resource == null
+          || resource.data.panditUid == request.auth.uid
+        ));
+
+      allow list: if isAdmin()
+        || (signedIn() && resource.data.panditUid == request.auth.uid);
+
+      allow update, delete: if false;
+    }
+
     match /bookings/{bookingId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasAll([
