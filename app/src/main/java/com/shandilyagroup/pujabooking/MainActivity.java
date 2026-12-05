@@ -995,98 +995,210 @@ public class MainActivity extends Activity {
         }
 
         String uid = firebaseAuth.getCurrentUser().getUid();
-        final String[] date = {""};
-        final String[] time = {""};
+        final String[] selectedDate = {""};
+        final String[] selectedTime = {""};
+        final String timezone = java.util.TimeZone.getDefault().getID();
+
+        final java.util.ArrayList<Map<String, Object>> pendingSlots = new java.util.ArrayList<>();
+        final java.util.ArrayList<String> pendingSlotIds = new java.util.ArrayList<>();
 
         setup();
         logo();
         heading(tr("मेरी उपलब्धता", "My Availability"));
-        addParagraph(tr("पंडित जी", "Pandit"), tr("अपनी खाली तारीख और पूजा का समय यहाँ जोड़ें।", "Add your available dates and puja timings here."));
+
+        addParagraph(
+                tr("पंडित जी", "Pandit"),
+                tr("अपनी कई तारीखें और पूजा के समय जोड़ें। समय आपके फोन के Time Zone के अनुसार सेव होगा: ",
+                   "Add multiple dates and puja timings. Times use your phone's time zone: ") + timezone
+        );
 
         button(tr("तारीख चुनें", "Choose Date"), () -> {
             Calendar c = Calendar.getInstance();
-            new DatePickerDialog(this, (view, year, month, day) -> {
-                date[0] = String.format(Locale.US, "%02d-%02d-%04d",
-                        day, month + 1, year);
-                Toast.makeText(this, tr("तारीख: ", "Date: ") + date[0], Toast.LENGTH_SHORT).show();
-            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH),
-                    c.get(Calendar.DAY_OF_MONTH)).show();
+            DatePickerDialog picker = new DatePickerDialog(this,
+                    (view, year, month, day) -> {
+                        selectedDate[0] = String.format(Locale.US, "%02d-%02d-%04d",
+                                day, month + 1, year);
+                        Toast.makeText(this,
+                                tr("तारीख: ", "Date: ") + selectedDate[0],
+                                Toast.LENGTH_SHORT).show();
+                    },
+                    c.get(Calendar.YEAR), c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH));
+            picker.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
+            picker.show();
         });
 
         button(tr("समय चुनें", "Choose Time"), () -> {
             Calendar c = Calendar.getInstance();
             new TimePickerDialog(this, (view, hour, minute) -> {
-                time[0] = String.format(Locale.US, "%02d:%02d", hour, minute);
-                Toast.makeText(this, tr("समय: ", "Time: ") + time[0], Toast.LENGTH_SHORT).show();
+                selectedTime[0] = String.format(Locale.US, "%02d:%02d", hour, minute);
+                Toast.makeText(this,
+                        tr("समय: ", "Time: ") + selectedTime[0],
+                        Toast.LENGTH_SHORT).show();
             }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
         });
 
-        button(tr("उपलब्ध समय सेव करें", "Save Availability"), () -> {
-            if (date[0].isEmpty() || time[0].isEmpty()) {
-                Toast.makeText(this, tr("पहले तारीख और समय चुनें।", "Please select the date and time first."), Toast.LENGTH_LONG).show();
+        button(tr("चुना हुआ समय सूची में जोड़ें", "Add Selected Slot"), () -> {
+            if (selectedDate[0].isEmpty() || selectedTime[0].isEmpty()) {
+                Toast.makeText(this,
+                        tr("पहले तारीख और समय चुनें।", "Select date and time first."),
+                        Toast.LENGTH_LONG).show();
                 return;
             }
 
-            String dateKey = date[0].substring(6) + date[0].substring(3, 5)
-                    + date[0].substring(0, 2);
-            String timeKey = time[0].replace(":", "");
+            if (pendingSlots.size() >= 450) {
+                Toast.makeText(this,
+                        tr("एक बार में अधिकतम 450 समय जोड़ सकते हैं।",
+                           "You can add at most 450 slots at a time."),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            String dateKey = selectedDate[0].substring(6)
+                    + selectedDate[0].substring(3, 5)
+                    + selectedDate[0].substring(0, 2);
+            String timeKey = selectedTime[0].replace(":", "");
             String slotId = uid + "_" + dateKey + "_" + timeKey;
+
+            if (pendingSlotIds.contains(slotId)) {
+                Toast.makeText(this,
+                        tr("यह समय सूची में पहले से है।", "This slot is already in the list."),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
 
             Map<String, Object> slot = new HashMap<>();
             slot.put("panditUid", uid);
-            slot.put("date", date[0]);
-            slot.put("time", time[0]);
+            slot.put("date", selectedDate[0]);
+            slot.put("time", selectedTime[0]);
             slot.put("status", "open");
-            slot.put("timezone", "Asia/Kolkata");
+            slot.put("timezone", timezone);
             slot.put("createdAt",
                     com.google.firebase.firestore.FieldValue.serverTimestamp());
 
-            firestore.collection("availability").document(slotId)
+            pendingSlotIds.add(slotId);
+            pendingSlots.add(slot);
+
+            addParagraph(
+                    tr("सूची में जोड़ा गया", "Added to list"),
+                    selectedDate[0] + " - " + selectedTime[0]
+            );
+
+            selectedDate[0] = "";
+            selectedTime[0] = "";
+
+            Toast.makeText(this,
+                    tr("समय सूची में जुड़ गया। अगली तारीख और समय भी जोड़ सकते हैं।",
+                       "Slot added. You can add another date and time."),
+                    Toast.LENGTH_LONG).show();
+        });
+
+        button(tr("सभी चुने समय सेव करें", "Save All Selected Slots"), () -> {
+            if (pendingSlots.isEmpty()) {
+                Toast.makeText(this,
+                        tr("पहले कम से कम एक समय सूची में जोड़ें।",
+                           "Please add at least one slot first."),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            firestore.collection("availability")
+                    .whereEqualTo("panditUid", uid)
                     .get()
-                    .addOnSuccessListener(doc -> {
-                        if (doc.exists()) {
-                            Toast.makeText(this, tr("यह समय पहले से जोड़ा हुआ है।", "This time slot has already been added."),
+                    .addOnSuccessListener(snapshot -> {
+                        java.util.HashSet<String> existingIds = new java.util.HashSet<>();
+
+                        for (com.google.firebase.firestore.DocumentSnapshot doc
+                                : snapshot.getDocuments()) {
+                            existingIds.add(doc.getId());
+                        }
+
+                        com.google.firebase.firestore.WriteBatch batch = firestore.batch();
+                        int addedCount = 0;
+                        int duplicateCount = 0;
+
+                        for (int i = 0; i < pendingSlots.size(); i++) {
+                            String slotId = pendingSlotIds.get(i);
+
+                            if (existingIds.contains(slotId)) {
+                                duplicateCount++;
+                                continue;
+                            }
+
+                            batch.set(
+                                    firestore.collection("availability").document(slotId),
+                                    pendingSlots.get(i)
+                            );
+                            addedCount++;
+                        }
+
+                        if (addedCount == 0) {
+                            Toast.makeText(this,
+                                    tr("ये सभी समय पहले से सेव हैं।",
+                                       "All these slots already exist."),
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
 
-                        firestore.collection("availability").document(slotId)
-                                .set(slot)
+                        final int saved = addedCount;
+                        final int duplicates = duplicateCount;
+
+                        batch.commit()
                                 .addOnSuccessListener(v -> {
-                                    Toast.makeText(this, tr("उपलब्ध समय सेव हो गया।", "Availability has been saved."),
+                                    Toast.makeText(this,
+                                            tr("सेव हुए: ", "Saved: ") + saved
+                                            + tr(", पहले से मौजूद: ", ", Already existed: ")
+                                            + duplicates,
                                             Toast.LENGTH_LONG).show();
                                     panditAvailability();
                                 })
-                                .addOnFailureListener(e -> Toast.makeText(this,
-                                        tr("सेव नहीं हुआ: ", "Could not save: ") + e.getMessage(),
-                                        Toast.LENGTH_LONG).show());
+                                .addOnFailureListener(e ->
+                                        Toast.makeText(this,
+                                                tr("समय सेव नहीं हुए: ",
+                                                   "Could not save slots: ") + e.getMessage(),
+                                                Toast.LENGTH_LONG).show());
                     })
-                    .addOnFailureListener(e -> Toast.makeText(this,
-                            tr("जाँच नहीं हो सकी: ", "Could not check: ") + e.getMessage(),
-                            Toast.LENGTH_LONG).show());
+                    .addOnFailureListener(e ->
+                            Toast.makeText(this,
+                                    tr("पुराने समय की जाँच नहीं हुई: ",
+                                       "Could not check existing slots: ") + e.getMessage(),
+                                    Toast.LENGTH_LONG).show());
         });
 
         heading(tr("मेरे जोड़े गए समय", "My Added Time Slots"));
+
         firestore.collection("availability")
                 .whereEqualTo("panditUid", uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     if (snapshot.isEmpty()) {
-                        addParagraph(tr("अभी कोई समय नहीं", "No time slots yet"), tr("ऊपर से अपनी उपलब्ध तारीख और समय जोड़ें।", "Add your available date and time above."));
+                        addParagraph(
+                                tr("अभी कोई समय नहीं", "No time slots yet"),
+                                tr("ऊपर से अपनी उपलब्ध तारीख और समय जोड़ें।",
+                                   "Add your available dates and times above.")
+                        );
                         return;
                     }
+
                     for (com.google.firebase.firestore.DocumentSnapshot doc
                             : snapshot.getDocuments()) {
-                        addParagraph(doc.getString("date"),
+                        addParagraph(
+                                doc.getString("date"),
                                 tr("समय: ", "Time: ") + doc.getString("time")
-                                + "\n" + tr("स्थिति: ", "Status: ") + doc.getString("status"));
+                                + "\n" + tr("स्थिति: ", "Status: ") + doc.getString("status")
+                                + "\n" + tr("Time Zone: ", "Time Zone: ")
+                                + doc.getString("timezone")
+                        );
                     }
                 })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        tr("उपलब्ध समय लोड नहीं हुए: ", "Could not load availability: ") + e.getMessage(),
-                        Toast.LENGTH_LONG).show());
+                .addOnFailureListener(e ->
+                        Toast.makeText(this,
+                                tr("उपलब्ध समय लोड नहीं हुए: ",
+                                   "Could not load availability: ") + e.getMessage(),
+                                Toast.LENGTH_LONG).show());
 
-        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"), () -> panditDashboard());
+        button(tr("डैशबोर्ड पर वापस जाएँ", "Back to Dashboard"),
+                () -> panditDashboard());
     }
 
 
@@ -1374,9 +1486,26 @@ public class MainActivity extends Activity {
                 .whereEqualTo("status", "कार्य पूर्ण")
                 .get()
                 .addOnSuccessListener(snapshot -> {
+                    long totalDakshina = 0;
+                    long totalCompanyCommission = 0;
+                    long totalPanditNet = 0;
+                    int pendingDakshina = 0;
+
                     if (snapshot.isEmpty()) {
-                        addParagraph(tr("अभी पूरी हुई बुकिंग नहीं है", "No completed bookings yet"),
-                                tr("पंडित द्वारा काम पूरा करने के बाद बुकिंग यहाँ दिखाई देगी।", "Bookings will appear here after the pandit completes the work."));
+                        addParagraph(
+                                tr("अभी पूरी हुई बुकिंग नहीं है", "No completed bookings yet"),
+                                tr("पंडित द्वारा काम पूरा करने के बाद बुकिंग यहाँ दिखाई देगी।",
+                                        "Bookings will appear here after the pandit completes the work."));
+
+                        addParagraph(
+                                tr("कुल वित्तीय सारांश", "Total Financial Summary"),
+                                tr("कुल दक्षिणा: ₹", "Total Dakshina: ₹") + totalDakshina
+                                        + "\n" + tr("कुल कंपनी कमीशन: ₹", "Total Company Commission: ₹")
+                                        + totalCompanyCommission
+                                        + "\n" + tr("पंडितों की कुल शुद्ध कमाई: ₹",
+                                        "Total Pandit Net Earnings: ₹") + totalPanditNet
+                                        + "\n" + tr("दक्षिणा दर्ज होना बाकी: ", "Dakshina pending: ")
+                                        + pendingDakshina);
                         return;
                     }
 
@@ -1389,14 +1518,46 @@ public class MainActivity extends Activity {
                         Long company = doc.getLong("companyCommission");
                         Long net = doc.getLong("panditNet");
 
-                        String details = tr("दक्षिणा: ₹", "Dakshina: ₹") + (dakshina == null ? tr("अभी दर्ज नहीं", "Not recorded yet") : dakshina)
-                                + "\n" + tr("कंपनी कमीशन: ₹", "Company Commission: ₹") + (company == null ? "-" : company)
-                                + "\n" + tr("पंडित की कमाई: ₹", "Pandit Earnings: ₹") + (net == null ? "-" : net);
+                        if (dakshina != null) {
+                            totalDakshina += dakshina;
+                        } else {
+                            pendingDakshina++;
+                        }
 
-                        addParagraph(puja == null ? tr("पूरी हुई पूजा", "Completed Puja") : puja, details);
-                        button(tr("दक्षिणा और कमीशन दर्ज / बदलें", "Add / Edit Dakshina and Commission"),
+                        if (company != null) {
+                            totalCompanyCommission += company;
+                        }
+                        if (net != null) {
+                            totalPanditNet += net;
+                        }
+
+                        String details = tr("दक्षिणा: ₹", "Dakshina: ₹")
+                                + (dakshina == null
+                                ? tr("अभी दर्ज नहीं", "Not recorded yet") : dakshina)
+                                + "\n" + tr("कंपनी कमीशन: ₹", "Company Commission: ₹")
+                                + (company == null ? "-" : company)
+                                + "\n" + tr("पंडित की कमाई: ₹", "Pandit Earnings: ₹")
+                                + (net == null ? "-" : net);
+
+                        addParagraph(
+                                puja == null ? tr("पूरी हुई पूजा", "Completed Puja") : puja,
+                                details);
+
+                        button(
+                                tr("दक्षिणा और कमीशन दर्ज / बदलें",
+                                        "Add / Edit Dakshina and Commission"),
                                 () -> openBookingFinanceIfCommission(id, panditUid, dakshina));
                     }
+
+                    addParagraph(
+                            tr("कुल वित्तीय सारांश", "Total Financial Summary"),
+                            tr("कुल दक्षिणा: ₹", "Total Dakshina: ₹") + totalDakshina
+                                    + "\n" + tr("कुल कंपनी कमीशन: ₹", "Total Company Commission: ₹")
+                                    + totalCompanyCommission
+                                    + "\n" + tr("पंडितों की कुल शुद्ध कमाई: ₹",
+                                    "Total Pandit Net Earnings: ₹") + totalPanditNet
+                                    + "\n" + tr("दक्षिणा दर्ज होना बाकी: ", "Dakshina pending: ")
+                                    + pendingDakshina);
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
                         tr("वित्तीय सूची नहीं मिली: ", "Could not load financial records: ") + e.getMessage(),
@@ -1433,15 +1594,29 @@ public class MainActivity extends Activity {
                             : snapshot.getDocuments()) {
                         String uid = doc.getId();
                         String phone = doc.getString("phone");
-                        addParagraph(tr("पंडित: ", "Pandit: ") + (phone == null ? uid : phone),
-                                tr("भुगतान का मॉडल चुनें।", "Choose a payment model."));
 
-                        button(tr("मासिक सैलरी मॉडल सेट करें", "Set Monthly Salary Model"),
-                                () -> editPanditAccount(uid, phone, "salary"));
-                        button(tr("कमीशन मॉडल सेट करें", "Set Commission Model"),
-                                () -> editPanditAccount(uid, phone, "commission"));
-                        button(tr("सैलरी / भुगतान हिसाब देखें", "View Salary / Payment Records"),
-                                () -> showPanditFinance(uid, phone));
+                        firestore.collection("panditProfiles").document(uid).get()
+                                .addOnCompleteListener(task -> {
+                                    String panditName = phone == null ? uid : phone;
+                                    if (task.isSuccessful() && task.getResult() != null
+                                            && task.getResult().exists()) {
+                                        String savedName = task.getResult().getString("name");
+                                        if (savedName != null && !savedName.trim().isEmpty()) {
+                                            panditName = savedName.trim();
+                                        }
+                                    }
+
+                                    addParagraph(
+                                            tr("पंडित: ", "Pandit: ") + panditName,
+                                            tr("भुगतान का मॉडल चुनें।", "Choose a payment model."));
+
+                                    button(tr("मासिक सैलरी मॉडल सेट करें", "Set Monthly Salary Model"),
+                                            () -> editPanditAccount(uid, phone, "salary"));
+                                    button(tr("कमीशन मॉडल सेट करें", "Set Commission Model"),
+                                            () -> editPanditAccount(uid, phone, "commission"));
+                                    button(tr("सैलरी / भुगतान हिसाब देखें", "View Salary / Payment Records"),
+                                            () -> showPanditFinance(uid, phone));
+                                });
                     }
                 })
                 .addOnFailureListener(e -> Toast.makeText(this,
