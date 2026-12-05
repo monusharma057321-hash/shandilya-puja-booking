@@ -5,3 +5,18 @@ local.properties
 *.iml
 *.save
 how android-sdk
+
+# Local backups and temporary files
+*.backup
+*.before-*
+*.proposed*
+*.save.*
+firestore-debug.log
+**/node_modules/
+
+# Local agent and automation folders
+.agents/
+.claude/
+agent/
+backup-before-automation/
+*.backup*

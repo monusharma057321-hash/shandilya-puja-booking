@@ -600,20 +600,144 @@ public class MainActivity extends Activity {
         EditText address = field(tr("पूजा का पूरा पता", "Full Puja Address"), 1);
         EditText notes = field(tr("अतिरिक्त जानकारी (वैकल्पिक)", "Additional Notes (Optional)"), 1);
 
-        button(tr("पूजा की तारीख चुनें", "Choose Puja Date"), () -> {
-            Calendar c = Calendar.getInstance();
-            new DatePickerDialog(this, (view, year, month, day) -> {
-                selectedDate = String.format(Locale.getDefault(), "%02d-%02d-%04d", day, month + 1, year);
-                Toast.makeText(this, tr("तारीख: ", "Date: ") + selectedDate, Toast.LENGTH_SHORT).show();
-            }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
-        });
+        final String[] preferredPanditUid = {""};
+        final String[] preferredPanditName = {""};
+        final String[] availabilitySlotId = {""};
+        final String[] selectedTimezone = {""};
 
-        button(tr("पूजा का समय चुनें", "Choose Puja Time"), () -> {
-            Calendar c = Calendar.getInstance();
-            new TimePickerDialog(this, (view, hour, minute) -> {
-                selectedTime = String.format(Locale.getDefault(), "%02d:%02d", hour, minute);
-                Toast.makeText(this, tr("समय: ", "Time: ") + selectedTime, Toast.LENGTH_SHORT).show();
-            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+        addParagraph(
+                tr("उपलब्ध पंडित और समय", "Available Pandits and Time Slots"),
+                tr("केवल पंडितों द्वारा उपलब्ध कराए गए खुले समय चुनें। Admin की पुष्टि के बाद ही बुकिंग पक्की होगी।",
+                   "Choose an open slot published by a pandit. Booking is confirmed only after Admin approval.")
+        );
+
+        button(tr("उपलब्ध पंडित और समय चुनें", "Choose Available Pandit and Time"), () -> {
+            if (firestore == null) return;
+
+            if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
+                Toast.makeText(this,
+                        tr("उपलब्ध समय देखने के लिए ग्राहक OTP लॉगिन करें।",
+                           "Please sign in with customer OTP to view available slots."),
+                        Toast.LENGTH_LONG).show();
+                startPhoneLogin("ग्राहक");
+                return;
+            }
+
+            firestore.collection("availability")
+                    .whereEqualTo("status", "open")
+                    .get()
+                    .addOnSuccessListener(snapshot -> {
+                        java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> slots =
+                                new java.util.ArrayList<>();
+                        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+
+                        java.text.SimpleDateFormat dateFormat =
+                                new java.text.SimpleDateFormat("dd-MM-yyyy", Locale.US);
+                        dateFormat.setLenient(false);
+
+                        Calendar today = Calendar.getInstance();
+                        today.set(Calendar.HOUR_OF_DAY, 0);
+                        today.set(Calendar.MINUTE, 0);
+                        today.set(Calendar.SECOND, 0);
+                        today.set(Calendar.MILLISECOND, 0);
+
+                        for (com.google.firebase.firestore.DocumentSnapshot doc
+                                : snapshot.getDocuments()) {
+                            try {
+                                String date = doc.getString("date");
+                                java.util.Date parsed = dateFormat.parse(date);
+                                if (parsed != null && !parsed.before(today.getTime())) {
+                                    slots.add(doc);
+                                }
+                            } catch (Exception ignored) { }
+                        }
+
+                        if (slots.isEmpty()) {
+                            Toast.makeText(this,
+                                    tr("अभी कोई भविष्य का उपलब्ध समय नहीं है।",
+                                       "No future availability is currently listed."),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        java.util.Iterator<com.google.firebase.firestore.DocumentSnapshot> slotIterator =
+                                slots.iterator();
+                        while (slotIterator.hasNext()) {
+                            com.google.firebase.firestore.DocumentSnapshot slot = slotIterator.next();
+                            String uid = slot.getString("panditUid");
+                            String time = slot.getString("time");
+                            String timezone = slot.getString("timezone");
+                            if (uid == null || uid.trim().isEmpty()
+                                    || time == null || time.trim().isEmpty()
+                                    || timezone == null || timezone.trim().isEmpty()) {
+                                slotIterator.remove();
+                            }
+                        }
+
+                        if (slots.isEmpty()) {
+                            Toast.makeText(this,
+                                    tr("सही जानकारी वाले उपलब्ध समय अभी नहीं हैं।",
+                                       "No valid availability slots are currently listed."),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        final java.util.concurrent.atomic.AtomicInteger remaining =
+                                new java.util.concurrent.atomic.AtomicInteger(slots.size());
+
+                        for (int i = 0; i < slots.size(); i++) {
+                            final int index = i;
+                            final com.google.firebase.firestore.DocumentSnapshot slot = slots.get(i);
+                            labels.add(tr("पंडित की जानकारी लोड हो रही है...",
+                                          "Loading pandit details..."));
+
+                            String panditUid = slot.getString("panditUid");
+                            firestore.collection("publicPanditProfiles").document(panditUid)
+                                    .get()
+                                    .addOnSuccessListener(profile -> {
+                                        String panditName = profile.exists()
+                                                ? profile.getString("name") : null;
+                                        String experience = profile.getString("experience");
+                                        String city = profile.getString("city");
+
+                                        if (panditName == null || panditName.trim().isEmpty()) {
+                                            panditName = tr("स्वीकृत पंडित", "Approved Pandit");
+                                        }
+
+                                        String detail = panditName;
+                                        if (experience != null && !experience.trim().isEmpty())
+                                            detail += " • " + experience;
+                                        if (city != null && !city.trim().isEmpty())
+                                            detail += " • " + city;
+
+                                        labels.set(index, detail
+                                                + "\n" + slot.getString("date")
+                                                + " • " + slot.getString("time")
+                                                + " (" + slot.getString("timezone") + ")");
+
+                                        if (remaining.decrementAndGet() == 0) {
+                                            showAvailableSlotDialog(slots, labels,
+                                                    preferredPanditUid, preferredPanditName,
+                                                    availabilitySlotId, selectedTimezone);
+                                        }
+                                    })
+                                    .addOnFailureListener(error -> {
+                                        labels.set(index,
+                                                tr("स्वीकृत पंडित", "Approved Pandit")
+                                                + "\n" + slot.getString("date")
+                                                + " • " + slot.getString("time"));
+
+                                        if (remaining.decrementAndGet() == 0) {
+                                            showAvailableSlotDialog(slots, labels,
+                                                    preferredPanditUid, preferredPanditName,
+                                                    availabilitySlotId, selectedTimezone);
+                                        }
+                                    });
+                        }
+                    })
+                    .addOnFailureListener(error -> Toast.makeText(this,
+                            tr("उपलब्ध समय नहीं मिल सके: ", "Could not load availability: ")
+                                    + error.getMessage(), Toast.LENGTH_LONG).show());
         });
 
         button(tr("WhatsApp पर बुकिंग भेजें", "Send Booking on WhatsApp"), () -> {
@@ -623,7 +747,11 @@ public class MainActivity extends Activity {
             String extra = notes.getText().toString().trim();
 
             if (n.isEmpty() || ph.isEmpty() || addr.isEmpty() ||
-                    selectedDate.isEmpty() || selectedTime.isEmpty()) {
+                    selectedDate.isEmpty() || selectedTime.isEmpty()
+                    || preferredPanditUid[0].isEmpty()
+                    || availabilitySlotId[0].isEmpty()
+                    || preferredPanditName[0].isEmpty()
+                    || selectedTimezone[0].isEmpty()) {
                 Toast.makeText(this, tr("नाम, मोबाइल, पता, तारीख और समय भरें।", "Enter name, mobile, address, date and time."), Toast.LENGTH_LONG).show();
                 return;
             }
@@ -641,6 +769,8 @@ public class MainActivity extends Activity {
                     + "\n" + tr("पूजा: ", "Puja: ") + pujaLabel(selectedPuja)
                     + "\n" + tr("तारीख: ", "Date: ") + selectedDate
                     + "\n" + tr("समय: ", "Time: ") + selectedTime
+                    + "\n" + tr("पंडित: ", "Pandit: ") + preferredPanditName[0]
+                    + "\n" + tr("समय क्षेत्र: ", "Time Zone: ") + selectedTimezone[0]
                     + "\n" + tr("पता: ", "Address: ") + addr
                     + (extra.isEmpty() ? "" : "\n" + tr("अन्य जानकारी: ", "Additional Notes: ") + extra)
                     + "\n\nShandilya Group Pooja Booking";
@@ -665,17 +795,125 @@ public class MainActivity extends Activity {
             booking.put("puja", selectedPuja);
             booking.put("date", selectedDate);
             booking.put("time", selectedTime);
+            booking.put("preferredPanditUid", preferredPanditUid[0]);
+            booking.put("availabilitySlotId", availabilitySlotId[0]);
+            booking.put("timezone", selectedTimezone[0]);
             booking.put("notes", extra);
             booking.put("status", "नई बुकिंग");
             booking.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
 
-            firestore.collection("bookings").add(booking)
-                    .addOnSuccessListener(document -> openWhatsApp(whatsappMessage))
-                    .addOnFailureListener(error -> Toast.makeText(this,
-                            "बुकिंग ऑनलाइन सेव नहीं हुई: " + error.getMessage(), Toast.LENGTH_LONG).show());
+            final String customerUid = firebaseAuth.getCurrentUser().getUid();
+            final com.google.firebase.firestore.DocumentReference slotRef =
+                    firestore.collection("availability").document(availabilitySlotId[0]);
+            final com.google.firebase.firestore.DocumentReference bookingRef =
+                    firestore.collection("bookings").document();
+
+            firestore.runTransaction(transaction -> {
+                com.google.firebase.firestore.DocumentSnapshot slotSnapshot =
+                        transaction.get(slotRef);
+
+                if (!slotSnapshot.exists()
+                        || !"open".equals(slotSnapshot.getString("status"))
+                        || !preferredPanditUid[0].equals(slotSnapshot.getString("panditUid"))
+                        || !selectedDate.equals(slotSnapshot.getString("date"))
+                        || !selectedTime.equals(slotSnapshot.getString("time"))
+                        || !selectedTimezone[0].equals(slotSnapshot.getString("timezone"))) {
+                    throw new com.google.firebase.firestore.FirebaseFirestoreException(
+                            "यह स्लॉट अब उपलब्ध नहीं है। कृपया दूसरा समय चुनें।",
+                            com.google.firebase.firestore.FirebaseFirestoreException.Code.ABORTED
+                    );
+                }
+
+                transaction.update(
+                        slotRef,
+                        "status", "booked",
+                        "bookingId", bookingRef.getId(),
+                        "bookedBy", customerUid,
+                        "bookedAt", com.google.firebase.firestore.FieldValue.serverTimestamp()
+                );
+
+                transaction.set(bookingRef, booking);
+                return null;
+            })
+            .addOnSuccessListener(result -> openWhatsApp(whatsappMessage))
+            .addOnFailureListener(error -> Toast.makeText(this,
+                    "बुकिंग सेव नहीं हुई: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show());
         });
 
         button(tr("वापस जाएँ", "Go Back"), () -> pujaDetails(pujaName));
+    }
+
+
+    private void showAvailableSlotDialog(
+            java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> slots,
+            java.util.ArrayList<String> labels,
+            String[] preferredPanditUid,
+            String[] preferredPanditName,
+            String[] availabilitySlotId,
+            String[] selectedTimezone) {
+
+        java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> validSlots =
+                new java.util.ArrayList<>();
+        java.util.ArrayList<String> validLabels = new java.util.ArrayList<>();
+
+        String invalidLabel = tr("स्वीकृत पंडित", "Approved Pandit");
+
+        for (int i = 0; i < slots.size() && i < labels.size(); i++) {
+            com.google.firebase.firestore.DocumentSnapshot slot = slots.get(i);
+            String label = labels.get(i);
+            String panditUid = slot.getString("panditUid");
+            String date = slot.getString("date");
+            String time = slot.getString("time");
+            String timezone = slot.getString("timezone");
+
+            if (label == null || label.trim().isEmpty()
+                    || label.startsWith(invalidLabel)
+                    || panditUid == null || panditUid.trim().isEmpty()
+                    || date == null || date.trim().isEmpty()
+                    || time == null || time.trim().isEmpty()
+                    || timezone == null || timezone.trim().isEmpty()) {
+                continue;
+            }
+
+            validSlots.add(slot);
+            validLabels.add(label);
+        }
+
+        if (validSlots.isEmpty()) {
+            Toast.makeText(this,
+                    tr("किसी पंडित की पूरी जानकारी उपलब्ध नहीं है। बाद में प्रयास करें।",
+                       "No valid pandit availability is available. Please try again later."),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        String[] items = validLabels.toArray(new String[0]);
+
+        new AlertDialog.Builder(this)
+                .setTitle(tr("पंडित और उपलब्ध समय चुनें",
+                             "Select Pandit and Available Time"))
+                .setItems(items, (dialog, which) -> {
+                    com.google.firebase.firestore.DocumentSnapshot slot =
+                            validSlots.get(which);
+
+                    preferredPanditUid[0] = slot.getString("panditUid");
+                    availabilitySlotId[0] = slot.getId();
+                    selectedTimezone[0] = slot.getString("timezone");
+                    preferredPanditName[0] =
+                            validLabels.get(which).split("\\n")[0];
+
+                    selectedDate = slot.getString("date");
+                    selectedTime = slot.getString("time");
+
+                    Toast.makeText(this,
+                            tr("चुना गया: ", "Selected: ")
+                                    + preferredPanditName[0]
+                                    + " • " + selectedDate + " • " + selectedTime,
+                            Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
+                .show();
     }
 
     private void openWhatsApp(String message) {
@@ -2530,7 +2768,8 @@ public class MainActivity extends Activity {
     private void saveProfileRecord(String collection, String uid,
                                    Map<String, Object> data, Runnable onComplete) {
         if (firestore == null) {
-            Toast.makeText(this, tr("Firebase उपलब्ध नहीं है।", "Firebase is not available."), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, tr("Firebase उपलब्ध नहीं है।", "Firebase is not available."),
+                    Toast.LENGTH_LONG).show();
             onComplete.run();
             return;
         }
@@ -2550,17 +2789,58 @@ public class MainActivity extends Activity {
 
             doc.set(data, com.google.firebase.firestore.SetOptions.merge())
                     .addOnSuccessListener(v -> {
-                        Toast.makeText(this, tr("प्रोफाइल सेव हो गई।", "Profile saved successfully."),
-                                Toast.LENGTH_LONG).show();
-                        onComplete.run();
+                        if (!"panditProfiles".equals(collection)) {
+                            Toast.makeText(this,
+                                    tr("प्रोफाइल सेव हो गई।", "Profile saved successfully."),
+                                    Toast.LENGTH_LONG).show();
+                            onComplete.run();
+                            return;
+                        }
+
+                        Map<String, Object> publicData = new java.util.HashMap<>();
+                        publicData.put("uid", uid);
+                        publicData.put("name", data.get("name"));
+
+                        Object experience = data.get("experience");
+                        Object city = data.get("city");
+                        Object photoUrl = data.containsKey("photoUrl")
+                                ? data.get("photoUrl") : snapshot.get("photoUrl");
+
+                        if (experience != null) publicData.put("experience", experience);
+                        if (city != null) publicData.put("city", city);
+                        if (photoUrl != null) publicData.put("photoUrl", photoUrl);
+
+                        publicData.put("updatedAt",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                        firestore.collection("publicPanditProfiles").document(uid)
+                                .set(publicData,
+                                        com.google.firebase.firestore.SetOptions.merge())
+                                .addOnSuccessListener(publicResult -> {
+                                    Toast.makeText(this,
+                                            tr("प्रोफाइल सेव हो गई।",
+                                               "Profile saved successfully."),
+                                            Toast.LENGTH_LONG).show();
+                                    onComplete.run();
+                                })
+                                .addOnFailureListener(e -> {
+                                    Toast.makeText(this,
+                                            tr("निजी प्रोफ़ाइल सेव हुई, लेकिन सार्वजनिक प्रोफ़ाइल अपडेट नहीं हुई: ",
+                                               "Private profile saved, but public profile update failed: ")
+                                                    + e.getMessage(),
+                                            Toast.LENGTH_LONG).show();
+                                    onComplete.run();
+                                });
                     })
                     .addOnFailureListener(e -> {
-                        Toast.makeText(this, tr("सेव नहीं हुई: ", "Could not save: ") + e.getMessage(),
+                        Toast.makeText(this,
+                                tr("सेव नहीं हुई: ", "Could not save: ") + e.getMessage(),
                                 Toast.LENGTH_LONG).show();
                         onComplete.run();
                     });
         }).addOnFailureListener(e -> {
-            Toast.makeText(this, tr("प्रोफाइल नहीं खुली: ", "Could not load profile: ") + e.getMessage(),
+            Toast.makeText(this,
+                    tr("प्रोफाइल नहीं खुली: ", "Could not load profile: ") + e.getMessage(),
                     Toast.LENGTH_LONG).show();
             onComplete.run();
         });

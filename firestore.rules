@@ -23,6 +23,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(uid)).data.approvalStatus == 'approved';
     }
 
+    function isCustomer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved';
+    }
+
     match /admins/{adminId} {
       allow read: if isOwner(adminId);
       allow write: if false;
@@ -101,7 +108,7 @@ service cloud.firestore {
     }
 
     match /panditProfiles/{uid} {
-      allow read: if isOwner(uid) || isAdmin() || approvedPandit(uid);
+      allow read: if isOwner(uid) || isAdmin();
 
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasAll([
@@ -124,6 +131,30 @@ service cloud.firestore {
             'name', 'email', 'experience', 'city',
             'bio', 'photoUrl', 'updatedAt'
           ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /publicPanditProfiles/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || (isCustomer() && approvedPandit(uid));
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasAll(['uid', 'name', 'updatedAt'])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'experience', 'city', 'photoUrl', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'experience', 'city', 'photoUrl', 'updatedAt'])
+        && request.resource.data.uid == uid
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.updatedAt == request.time;
@@ -250,28 +281,43 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
 
       allow get: if isAdmin()
-        || (signedIn() && (
-          resource == null
-          || resource.data.panditUid == request.auth.uid
-        ));
+        || (signedIn() && resource == null)
+        || (signedIn() && resource.data.panditUid == request.auth.uid)
+        || (isCustomer() && resource.data.status == 'open');
 
       allow list: if isAdmin()
-        || (signedIn() && resource.data.panditUid == request.auth.uid);
+        || (signedIn() && resource.data.panditUid == request.auth.uid)
+        || (isCustomer() && resource.data.status == 'open');
 
-      allow update, delete: if false;
+      allow update: if isCustomer()
+        && resource.data.status == 'open'
+        && request.resource.data.status == 'booked'
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'bookingId', 'bookedBy', 'bookedAt'])
+        && request.resource.data.bookingId is string
+        && request.resource.data.bookedBy == request.auth.uid
+        && request.resource.data.bookedAt == request.time
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.availabilitySlotId == slotId
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.preferredPanditUid == resource.data.panditUid
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.date == resource.data.date
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.time == resource.data.time
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.timezone == resource.data.timezone;
+
+      allow delete: if false;
     }
 
     match /bookings/{bookingId} {
-      allow create: if signedIn()
+      allow create: if isCustomer()
         && request.resource.data.keys().hasAll([
-          'customerUid', 'customerName', 'phone',
-          'address', 'puja', 'date', 'time',
-          'notes', 'status', 'createdAt'
+          'customerUid', 'customerName', 'phone', 'address', 'puja',
+          'date', 'time', 'preferredPanditUid', 'availabilitySlotId',
+          'timezone', 'notes', 'status', 'createdAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'customerUid', 'customerName', 'phone',
-          'address', 'puja', 'date', 'time',
-          'notes', 'status', 'createdAt'
+          'customerUid', 'customerName', 'phone', 'address', 'puja',
+          'date', 'time', 'preferredPanditUid', 'availabilitySlotId',
+          'timezone', 'notes', 'status', 'createdAt'
         ])
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.customerName is string
@@ -280,6 +326,19 @@ service cloud.firestore {
         && request.resource.data.puja is string
         && request.resource.data.date is string
         && request.resource.data.time is string
+        && request.resource.data.preferredPanditUid is string
+        && request.resource.data.availabilitySlotId is string
+        && request.resource.data.timezone is string
+        && approvedPandit(request.resource.data.preferredPanditUid)
+        && exists(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId))
+        && get(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.status == 'open'
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.status == 'booked'
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.bookingId == bookingId
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.bookedBy == request.auth.uid
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.panditUid == request.resource.data.preferredPanditUid
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.date == request.resource.data.date
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.time == request.resource.data.time
+        && getAfter(/databases/$(database)/documents/availability/$(request.resource.data.availabilitySlotId)).data.timezone == request.resource.data.timezone
         && request.resource.data.notes is string
         && request.resource.data.status == 'नई बुकिंग'
         && request.resource.data.createdAt == request.time;

@@ -1,7 +1,7 @@
 const { initializeTestEnvironment, assertSucceeds, assertFails } =
   require("@firebase/rules-unit-testing");
 const {
-  doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp
+  doc, setDoc, getDoc, getDocs, collection, query, where, updateDoc, deleteDoc, serverTimestamp
 } = require("firebase/firestore");
 const fs = require("fs");
 
@@ -34,7 +34,33 @@ const fs = require("fs");
         approvalStatus: "pending"
       });
 
+      await setDoc(doc(db, "users/customer1"), {
+        role: "customer",
+        approvalStatus: "approved"
+      });
+
       await setDoc(doc(db, "admins/admin1"), { active: true });
+
+      await setDoc(doc(db, "panditProfiles/pandit2"), {
+        uid: "pandit2",
+        name: "Approved Pandit",
+        experience: "10 years"
+      });
+      await setDoc(doc(db, "panditProfiles/pending1"), {
+        uid: "pending1",
+        name: "Pending Pandit"
+      });
+      await setDoc(doc(db, "publicPanditProfiles/pandit2"), {
+        uid: "pandit2",
+        name: "Approved Pandit",
+        experience: "10 years",
+        updatedAt: new Date()
+      });
+      await setDoc(doc(db, "publicPanditProfiles/pending1"), {
+        uid: "pending1",
+        name: "Pending Pandit",
+        updatedAt: new Date()
+      });
 
       await setDoc(doc(db, "availability/other_slot"), {
         panditUid: "pandit2",
@@ -44,12 +70,22 @@ const fs = require("fs");
         timezone: "Asia/Kolkata",
         createdAt: new Date()
       });
+
+      await setDoc(doc(db, "availability/closed_slot"), {
+        panditUid: "pandit2",
+        date: "2026-12-12",
+        time: "12:00",
+        status: "booked",
+        timezone: "Asia/Kolkata",
+        createdAt: new Date()
+      });
     });
 
     const pandit1 = env.authenticatedContext("pandit1").firestore();
     const pandit2 = env.authenticatedContext("pandit2").firestore();
     const pending = env.authenticatedContext("pending1").firestore();
     const admin = env.authenticatedContext("admin1").firestore();
+    const customer = env.authenticatedContext("customer1").firestore();
     const unauth = env.unauthenticatedContext().firestore();
 
     const slot = {
@@ -102,6 +138,37 @@ const fs = require("fs");
       getDoc(doc(admin, "availability/other_slot"))
     );
     console.log("PASS: Admin can read availability");
+
+    await assertSucceeds(
+      getDoc(doc(customer, "availability/other_slot"))
+    );
+    console.log("PASS: Customer can read an open slot");
+
+    await assertSucceeds(
+      getDoc(doc(customer, "publicPanditProfiles/pandit2"))
+    );
+    console.log("PASS: Customer can read approved public pandit profile");
+
+    await assertFails(
+      getDoc(doc(customer, "panditProfiles/pandit2"))
+    );
+    console.log("PASS: Customer cannot read private pandit profile");
+
+    await assertFails(
+      getDoc(doc(customer, "publicPanditProfiles/pending1"))
+    );
+    console.log("PASS: Customer cannot read pending pandit profile");
+
+    await assertFails(
+      getDoc(doc(customer, "availability/closed_slot"))
+    );
+    console.log("PASS: Customer cannot read a non-open slot");
+
+    const openSlots = await getDocs(
+      query(collection(customer, "availability"), where("status", "==", "open"))
+    );
+    if (openSlots.empty) throw new Error("Expected open slots for customer");
+    console.log("PASS: Customer can query only open availability slots");
 
     await assertFails(
       updateDoc(doc(pandit1, "availability/pandit1_slot"), {
