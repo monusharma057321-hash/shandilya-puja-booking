@@ -853,34 +853,118 @@ public class MainActivity extends Activity {
             String[] availabilitySlotId,
             String[] selectedTimezone) {
 
-        java.util.ArrayList<com.google.firebase.firestore.DocumentSnapshot> validSlots =
-                new java.util.ArrayList<>();
-        java.util.ArrayList<String> validLabels = new java.util.ArrayList<>();
+        android.widget.LinearLayout list = new android.widget.LinearLayout(this);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (12 * getResources().getDisplayMetrics().density);
+        list.setPadding(pad, pad, pad, pad);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(list);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(tr("पंडित और उपलब्ध समय चुनें",
+                             "Select Pandit and Available Time"))
+                .setView(scroll)
+                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
+                .create();
 
         String invalidLabel = tr("स्वीकृत पंडित", "Approved Pandit");
+        int count = 0;
 
         for (int i = 0; i < slots.size() && i < labels.size(); i++) {
-            com.google.firebase.firestore.DocumentSnapshot slot = slots.get(i);
-            String label = labels.get(i);
-            String panditUid = slot.getString("panditUid");
-            String date = slot.getString("date");
-            String time = slot.getString("time");
-            String timezone = slot.getString("timezone");
+            final com.google.firebase.firestore.DocumentSnapshot slot = slots.get(i);
+            final String label = labels.get(i);
+            final String panditUid = slot.getString("panditUid");
 
             if (label == null || label.trim().isEmpty()
                     || label.startsWith(invalidLabel)
                     || panditUid == null || panditUid.trim().isEmpty()
-                    || date == null || date.trim().isEmpty()
-                    || time == null || time.trim().isEmpty()
-                    || timezone == null || timezone.trim().isEmpty()) {
+                    || slot.getString("date") == null
+                    || slot.getString("time") == null
+                    || slot.getString("timezone") == null) {
                 continue;
             }
 
-            validSlots.add(slot);
-            validLabels.add(label);
+            count++;
+
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(pad, pad, pad, pad);
+            row.setBackgroundColor(Color.rgb(250, 247, 239));
+
+            android.widget.ImageView photo = new android.widget.ImageView(this);
+            int photoSize = (int) (76 * getResources().getDisplayMetrics().density);
+            android.widget.LinearLayout.LayoutParams photoParams =
+                    new android.widget.LinearLayout.LayoutParams(photoSize, photoSize);
+            photoParams.setMargins(0, 0, pad, 0);
+            photo.setLayoutParams(photoParams);
+            photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            photo.setBackgroundColor(Color.rgb(230, 224, 210));
+            photo.setImageResource(android.R.drawable.ic_menu_myplaces);
+            row.addView(photo);
+
+            android.widget.TextView details = new android.widget.TextView(this);
+            details.setText(label);
+            details.setTextColor(navy);
+            details.setTextSize(15);
+            details.setPadding(pad, pad, pad, pad);
+            details.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                    0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            row.addView(details);
+
+            row.setOnClickListener(v -> {
+                preferredPanditUid[0] = panditUid;
+                availabilitySlotId[0] = slot.getId();
+                selectedTimezone[0] = slot.getString("timezone");
+                preferredPanditName[0] = label.split("\\n")[0];
+                selectedDate = slot.getString("date");
+                selectedTime = slot.getString("time");
+
+                Toast.makeText(this,
+                        tr("चुना गया: ", "Selected: ")
+                                + preferredPanditName[0]
+                                + " • " + selectedDate + " • " + selectedTime,
+                        Toast.LENGTH_LONG).show();
+                dialog.dismiss();
+            });
+
+            list.addView(row);
+
+            View separator = new View(this);
+            separator.setBackgroundColor(gold);
+            list.addView(separator, new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    (int) getResources().getDisplayMetrics().density));
+
+            if (firestore != null && firebaseStorage != null) {
+                firestore.collection("publicPanditProfiles")
+                        .document(panditUid)
+                        .get()
+                        .addOnSuccessListener(profile -> {
+                            if (!profile.exists()) return;
+                            String photoUrl = profile.getString("photoUrl");
+                            if (photoUrl == null || photoUrl.trim().isEmpty()) return;
+
+                            firebaseStorage.getReferenceFromUrl(photoUrl)
+                                    .getBytes(5 * 1024 * 1024)
+                                    .addOnSuccessListener(bytes -> {
+                                        android.graphics.Bitmap bitmap =
+                                                android.graphics.BitmapFactory.decodeByteArray(
+                                                        bytes, 0, bytes.length);
+                                        if (bitmap != null) photo.setImageBitmap(bitmap);
+                                    })
+                                    .addOnFailureListener(error ->
+                                            android.util.Log.e("PanditPhoto",
+                                                    "Pandit photo load failed", error));
+                        })
+                        .addOnFailureListener(error ->
+                                android.util.Log.e("PanditPhoto",
+                                        "Pandit profile load failed", error));
+            }
         }
 
-        if (validSlots.isEmpty()) {
+        if (count == 0) {
             Toast.makeText(this,
                     tr("किसी पंडित की पूरी जानकारी उपलब्ध नहीं है। बाद में प्रयास करें।",
                        "No valid pandit availability is available. Please try again later."),
@@ -888,32 +972,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        String[] items = validLabels.toArray(new String[0]);
-
-        new AlertDialog.Builder(this)
-                .setTitle(tr("पंडित और उपलब्ध समय चुनें",
-                             "Select Pandit and Available Time"))
-                .setItems(items, (dialog, which) -> {
-                    com.google.firebase.firestore.DocumentSnapshot slot =
-                            validSlots.get(which);
-
-                    preferredPanditUid[0] = slot.getString("panditUid");
-                    availabilitySlotId[0] = slot.getId();
-                    selectedTimezone[0] = slot.getString("timezone");
-                    preferredPanditName[0] =
-                            validLabels.get(which).split("\\n")[0];
-
-                    selectedDate = slot.getString("date");
-                    selectedTime = slot.getString("time");
-
-                    Toast.makeText(this,
-                            tr("चुना गया: ", "Selected: ")
-                                    + preferredPanditName[0]
-                                    + " • " + selectedDate + " • " + selectedTime,
-                            Toast.LENGTH_LONG).show();
-                })
-                .setNegativeButton(tr("रद्द करें", "Cancel"), null)
-                .show();
+        dialog.show();
     }
 
     private void openWhatsApp(String message) {

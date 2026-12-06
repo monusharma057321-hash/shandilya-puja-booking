@@ -60,6 +60,10 @@ const fs = require("fs");
         doc(context.firestore(), "users/pandit1"),
         { role: "pandit", approvalStatus: "approved" }
       );
+      await setDoc(
+        doc(context.firestore(), "users/pandit2"),
+        { role: "pandit", approvalStatus: "rejected" }
+      );
     });
 
     const panditStorage =
@@ -83,6 +87,13 @@ const fs = require("fs");
       )
     );
     console.log("PASS: Customer can read approved Pandit photo");
+
+    await assertFails(
+      getBytes(
+        ref(anotherCustomer, "panditProfiles/pandit2/profile.jpg")
+      )
+    );
+    console.log("PASS: Customer cannot read rejected Pandit's photo");
 
     await assertFails(
       getBytes(
