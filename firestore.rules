@@ -226,13 +226,13 @@ service cloud.firestore {
             ])
           || (
             (!('salaryPaidTotal' in request.resource.data)
-              || request.resource.data.salaryPaidTotal is number)
+              || (request.resource.data.salaryPaidTotal is number && request.resource.data.salaryPaidTotal >= 0))
             && (!('advanceOutstanding' in request.resource.data)
-              || request.resource.data.advanceOutstanding is number)
+              || (request.resource.data.advanceOutstanding is number && request.resource.data.advanceOutstanding >= 0))
             && (!('advanceReturnedTotal' in request.resource.data)
-              || request.resource.data.advanceReturnedTotal is number)
+              || (request.resource.data.advanceReturnedTotal is number && request.resource.data.advanceReturnedTotal >= 0))
             && (!('salaryAdvanceDeductedTotal' in request.resource.data)
-              || request.resource.data.salaryAdvanceDeductedTotal is number)
+              || (request.resource.data.salaryAdvanceDeductedTotal is number && request.resource.data.salaryAdvanceDeductedTotal >= 0))
 
           )
         );

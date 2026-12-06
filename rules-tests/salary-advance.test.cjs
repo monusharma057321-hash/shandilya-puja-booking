@@ -138,7 +138,22 @@ const fs = require("fs");
     ));
     console.log("PASS: Finance transaction cannot be edited");
 
-    // 8. Verify final account totals
+    // 8. Negative finance totals must be rejected
+    for (const field of [
+      "salaryPaidTotal",
+      "advanceOutstanding",
+      "advanceReturnedTotal",
+      "salaryAdvanceDeductedTotal"
+    ]) {
+      await assertFails(updateDoc(accountRef, {
+        [field]: -1,
+        updatedAt: serverTimestamp(),
+        updatedBy: "admin1"
+      }));
+      console.log(`PASS: Negative ${field} is rejected`);
+    }
+
+    // 9. Verify final account totals
     const finalAccount = await getDoc(accountRef);
     const totals = finalAccount.data();
 
