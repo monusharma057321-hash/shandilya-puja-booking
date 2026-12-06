@@ -36,7 +36,7 @@ jobs:
         run: npm ci --prefix rules-tests
 
       - name: Run Firestore Rules Tests
-        run: firebase emulators:exec --only firestore --project demo-shandilya-ci "cd rules-tests && npm test"
+        run: firebase emulators:exec --only firestore,storage --project demo-shandilya-ci "cd rules-tests && npm test"
 
       - name: Run Commission Tests
         working-directory: functions
