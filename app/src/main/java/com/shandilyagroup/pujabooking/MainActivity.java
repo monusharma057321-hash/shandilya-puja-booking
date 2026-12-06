@@ -1722,9 +1722,15 @@ public class MainActivity extends Activity {
     private void updatePanditBookingStatus(String bookingId, String newStatus) {
         if (firestore == null || firebaseAuth == null
                 || firebaseAuth.getCurrentUser() == null) {
-            Toast.makeText(this, tr("पंडित लॉगिन उपलब्ध नहीं है।", "Pandit login is not available."), Toast.LENGTH_LONG).show();
+            Toast.makeText(this,
+                    tr("पंडित लॉगिन उपलब्ध नहीं है.", "Pandit login is not available."),
+                    Toast.LENGTH_LONG).show();
             return;
         }
+
+        String uid = firebaseAuth.getCurrentUser().getUid();
+        com.google.firebase.firestore.DocumentReference bookingRef =
+                firestore.collection("bookings").document(bookingId);
 
         Map<String, Object> changes = new HashMap<>();
         changes.put("status", newStatus);
@@ -1736,15 +1742,63 @@ public class MainActivity extends Activity {
                     com.google.firebase.firestore.FieldValue.serverTimestamp());
         }
 
-        firestore.collection("bookings").document(bookingId).update(changes)
-                .addOnSuccessListener(v -> {
-                    Toast.makeText(this, tr("बुकिंग स्थिति अपडेट हो गई।", "Booking status updated."),
-                            Toast.LENGTH_SHORT).show();
-                    panditBookings();
-                })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        tr("स्थिति अपडेट नहीं हुई: ", "Could not update status: ") + e.getMessage(),
-                        Toast.LENGTH_LONG).show());
+        com.google.android.gms.tasks.Task<Void> updateTask;
+
+        if ("पंडित ने अस्वीकार किया".equals(newStatus)) {
+            updateTask = firestore.runTransaction(
+                    (com.google.firebase.firestore.Transaction.Function<Void>) transaction -> {
+                com.google.firebase.firestore.DocumentSnapshot booking =
+                        transaction.get(bookingRef);
+
+                if (!booking.exists()
+                        || !uid.equals(booking.getString("assignedPanditUid"))
+                        || !"पंडित को भेजी गई".equals(booking.getString("status"))) {
+                    throw new IllegalStateException("Booking is not assigned to this pandit.");
+                }
+
+                String slotId = booking.getString("availabilitySlotId");
+                if (slotId == null || slotId.trim().isEmpty()) {
+                    throw new IllegalStateException("Availability slot is missing.");
+                }
+
+                com.google.firebase.firestore.DocumentReference slotRef =
+                        firestore.collection("availability").document(slotId);
+                com.google.firebase.firestore.DocumentSnapshot slot =
+                        transaction.get(slotRef);
+
+                if (!slot.exists()
+                        || !"booked".equals(slot.getString("status"))
+                        || !bookingId.equals(slot.getString("bookingId"))
+                        || !uid.equals(slot.getString("panditUid"))) {
+                    throw new IllegalStateException("Booked slot does not match this booking.");
+                }
+
+                transaction.update(bookingRef, changes);
+
+                Map<String, Object> releaseSlot = new HashMap<>();
+                releaseSlot.put("status", "open");
+                releaseSlot.put("bookingId",
+                        com.google.firebase.firestore.FieldValue.delete());
+                releaseSlot.put("bookedBy",
+                        com.google.firebase.firestore.FieldValue.delete());
+                releaseSlot.put("bookedAt",
+                        com.google.firebase.firestore.FieldValue.delete());
+                transaction.update(slotRef, releaseSlot);
+
+                return null;
+            });
+        } else {
+            updateTask = bookingRef.update(changes);
+        }
+
+        updateTask.addOnSuccessListener(v -> {
+            Toast.makeText(this,
+                    tr("बुकिंग स्थिति अपडेट हो गई।", "Booking status updated."),
+                    Toast.LENGTH_SHORT).show();
+            panditBookings();
+        }).addOnFailureListener(e -> Toast.makeText(this,
+                tr("स्थिति अपडेट नहीं हुई: ", "Could not update status: ") + e.getMessage(),
+                Toast.LENGTH_LONG).show());
     }
 
     private void adminDashboard() {
