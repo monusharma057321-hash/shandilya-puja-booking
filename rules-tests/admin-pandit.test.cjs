@@ -24,8 +24,16 @@ const fs = require("fs");
         role: "pandit",
         approvalStatus: "approved"
       });
+      await setDoc(doc(db, "users/pandit2"), {
+        role: "pandit",
+        approvalStatus: "pending"
+      });
 
       await setDoc(doc(db, "bookings/test-booking"), {
+        customerUid: "customer1",
+        status: "नई बुकिंग"
+      });
+      await setDoc(doc(db, "bookings/pending-pandit-booking"), {
         customerUid: "customer1",
         status: "नई बुकिंग"
       });
@@ -59,6 +67,15 @@ const fs = require("fs");
       assignedBy: "admin1"
     }));
     console.log("PASS: Admin can assign booking to approved pandit");
+
+    await assertFails(updateDoc(doc(adminDb, "bookings/pending-pandit-booking"), {
+      assignedPanditUid: "pandit2",
+      assignedPanditPhone: "8888888888",
+      status: "पंडित को भेजी गई",
+      assignedAt: serverTimestamp(),
+      assignedBy: "admin1"
+    }));
+    console.log("PASS: Admin cannot assign booking to pending pandit");
 
     await assertFails(updateDoc(doc(customerDb, "bookings/test-booking"), {
       status: "स्वीकृत"
