@@ -446,6 +446,9 @@ public class MainActivity extends Activity {
 
         button(tr("सभी पूजा सेवाएँ देखें  ›", "View All Puja Services  ›"), () -> allPujas());
 
+        button(tr("जन्म कुंडली बनाएँ  ✦", "Create Birth Chart  ✦"),
+                () -> startActivity(new Intent(this, KundliActivity.class)));
+
         heading(tr("Shandilya Group से जुड़ें", "Join Shandilya Group"));
 
         LinearLayout logins = new LinearLayout(this);
