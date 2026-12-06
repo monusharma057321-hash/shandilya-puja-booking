@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.app.ProgressDialog;
+import android.location.Address;
+import android.location.Geocoder;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
@@ -21,6 +23,7 @@ public class KundliActivity extends Activity {
         "https://shandilya-kundli-api.monusharma057321.workers.dev/";
 
     private int day, month, year, hours, minutes;
+    private String timezoneId = "";
     private EditText place, latitude, longitude, timezone;
     private TextView dateText, timeText, result;
     private LinearLayout layout;
@@ -65,6 +68,7 @@ public class KundliActivity extends Activity {
                 month = m + 1;
                 year = y;
                 dateText.setText("जन्म तारीख: " + day + "/" + month + "/" + year);
+                updateTimezoneOffset();
             }, year, month - 1, day).show()
         );
         dateText.setText("जन्म तारीख: " + day + "/" + month + "/" + year);
@@ -80,17 +84,21 @@ public class KundliActivity extends Activity {
                 hours = h;
                 minutes = m;
                 updateTime();
+                updateTimezoneOffset();
             }, hours, minutes, true).show()
         );
         updateTime();
 
-        place = field("जन्म स्थान / शहर");
+        place = field("जन्म स्थान / शहर (जैसे London, New York, Delhi)");
+        Button findPlace = new Button(this);
+        findPlace.setText("जन्म स्थान खोजें");
+        layout.addView(findPlace);
+        findPlace.setOnClickListener(v -> findCoordinates());
+
         latitude = field("Latitude");
         longitude = field("Longitude");
-        timezone = field("Timezone (भारत के लिए 5.5)");
-        latitude.setText("28.6139");
-        longitude.setText("77.2090");
-        timezone.setText("5.5");
+        timezone = field("Timezone UTC offset (भारत +5.5, London +0)");
+
 
         Button generate = new Button(this);
         generate.setText("कुंडली बनाएँ");
@@ -111,6 +119,120 @@ public class KundliActivity extends Activity {
         back.setOnClickListener(v -> finish());
     }
 
+    private void findCoordinates() {
+        String city = place.getText().toString().trim();
+        if (city.isEmpty()) {
+            place.setError("जन्म स्थान लिखें");
+            return;
+        }
+
+        latitude.setText("");
+        longitude.setText("");
+        timezone.setText("");
+        timezoneId = "";
+
+        if (!Geocoder.isPresent()) {
+            Toast.makeText(this, "इस फोन में स्थान खोज उपलब्ध नहीं है",
+                Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Toast.makeText(this, "स्थान और Timezone खोज रहे हैं...",
+            Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            try {
+                Geocoder geocoder = new Geocoder(this, Locale.getDefault());
+                java.util.List<Address> matches =
+                    geocoder.getFromLocationName(city, 1);
+
+                if (matches == null || matches.isEmpty()) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                        "स्थान नहीं मिला। शहर और देश लिखें।",
+                        Toast.LENGTH_LONG).show());
+                    return;
+                }
+
+                Address a = matches.get(0);
+                double lat = a.getLatitude();
+                double lon = a.getLongitude();
+
+                String lookupUrl =
+                    "https://hourora.app/api/v1/lookup?lat=" + lat +
+                    "&lng=" + lon;
+
+                HttpURLConnection tzConnection = (HttpURLConnection)
+                    new URL(lookupUrl).openConnection();
+                tzConnection.setRequestMethod("GET");
+                tzConnection.setConnectTimeout(15000);
+                tzConnection.setReadTimeout(15000);
+
+                int responseCode = tzConnection.getResponseCode();
+                if (responseCode != 200) {
+                    tzConnection.disconnect();
+                    throw new IOException("Timezone API HTTP " + responseCode);
+                }
+
+                StringBuilder response = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(tzConnection.getInputStream(),
+                            "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                } finally {
+                    tzConnection.disconnect();
+                }
+
+                JSONObject timezoneData =
+                    new JSONObject(response.toString());
+                String zone = timezoneData.getString("zone");
+                boolean approximate =
+                    timezoneData.optBoolean("approximate", true);
+                String found = a.getAddressLine(0);
+
+                runOnUiThread(() -> {
+                    latitude.setText(String.valueOf(lat));
+                    longitude.setText(String.valueOf(lon));
+                    timezoneId = zone;
+                    updateTimezoneOffset();
+
+                    Toast.makeText(this,
+                        "स्थान मिला: " + (found == null ? city : found) +
+                        "\nTimezone: " + zone +
+                        (approximate
+                            ? "\nध्यान दें: timezone नज़दीकी शहर से अनुमानित है।"
+                            : ""),
+                        Toast.LENGTH_LONG).show();
+                });
+
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                    "स्थान/Timezone खोजने में समस्या: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void updateTimezoneOffset() {
+        if (timezoneId == null || timezoneId.isEmpty()) {
+            return;
+        }
+
+        java.util.TimeZone zone =
+            java.util.TimeZone.getTimeZone(timezoneId);
+
+        Calendar birth = Calendar.getInstance(zone);
+        birth.clear();
+        birth.set(year, month - 1, day, hours, minutes, 0);
+
+        int offsetMillis = zone.getOffset(birth.getTimeInMillis());
+        double offsetHours = offsetMillis / 3600000.0;
+
+        timezone.setText(String.format(Locale.US, "%.2f", offsetHours));
+    }
+
     private EditText field(String hint) {
         EditText e = new EditText(this);
         e.setHint(hint);
@@ -126,18 +248,49 @@ public class KundliActivity extends Activity {
 
     private void generateKundli() {
         try {
+            if (place.getText().toString().trim().isEmpty()) {
+                place.setError("जन्म स्थान लिखें");
+                return;
+            }
+
+            String latText = latitude.getText().toString().trim();
+            String lonText = longitude.getText().toString().trim();
+            String tzText = timezone.getText().toString().trim();
+
+            if (latText.isEmpty() || lonText.isEmpty()) {
+                Toast.makeText(this, "पहले जन्म स्थान खोजें",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (tzText.isEmpty()) {
+                timezone.setError("Timezone UTC offset भरें");
+                return;
+            }
+
+            double latValue = Double.parseDouble(latText);
+            double lonValue = Double.parseDouble(lonText);
+            double tzValue = Double.parseDouble(tzText);
+
+            if (!Double.isFinite(latValue) || latValue < -90 || latValue > 90
+                    || !Double.isFinite(lonValue) || lonValue < -180 || lonValue > 180) {
+                Toast.makeText(this, "Latitude या Longitude गलत है",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (!Double.isFinite(tzValue) || tzValue < -12 || tzValue > 14) {
+                timezone.setError("Timezone -12 से +14 के बीच होना चाहिए");
+                return;
+            }
+
             JSONObject data = new JSONObject();
             data.put("date", day);
             data.put("month", month);
             data.put("year", year);
             data.put("hours", hours);
             data.put("minutes", minutes);
-            data.put("latitude",
-                Double.parseDouble(latitude.getText().toString().trim()));
-            data.put("longitude",
-                Double.parseDouble(longitude.getText().toString().trim()));
-            data.put("timezone",
-                Double.parseDouble(timezone.getText().toString().trim()));
+            data.put("latitude", latValue);
+            data.put("longitude", lonValue);
+            data.put("timezone", tzValue);
 
             ProgressDialog progress = new ProgressDialog(this);
             progress.setMessage("कुंडली बनाई जा रही है...");
