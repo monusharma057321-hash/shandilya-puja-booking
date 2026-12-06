@@ -123,9 +123,8 @@ public class MainActivity extends Activity {
 
     private void add(String category, String... names) {
         for (String n : names) {
-            pujas.add(new Puja(category, n,
-                n + " के लिए पंडित जी से विधि, समय और आवश्यक सामग्री की जानकारी प्राप्त करें।",
-                "पूजा के अनुसार रोली, मौली, अक्षत, पुष्प, फल, दीपक, घी, धूप, नारियल एवं अन्य सामग्री।"));
+            String[] info = PujaCatalog.details(n);
+            pujas.add(new Puja(category, n, info[0], info[1]));
         }
     }
 
@@ -554,8 +553,9 @@ public class MainActivity extends Activity {
         heading(pujaLabel(p.name));
         TextView category = txt(tr("श्रेणी: " + p.category, "Category: " + categoryLabel(p.category)), 14, gold, true);
         layout.addView(category);
-        addParagraph(tr("पूजा की जानकारी", "About this Puja"), tr(p.description, "Contact a priest for the procedure, suitable timing and arrangements for " + pujaLabel(p.name) + "."));
-        addParagraph(tr("सामग्री की सामान्य सूची", "General Samagri List"), tr(p.samagri, "Roli, moli, rice, flowers, fruits, diya, ghee, incense, coconut and other items as required for the puja."));
+        String[] info = PujaCatalog.details(p.name);
+        addParagraph(tr("पूजा की जानकारी", "About this Puja"), tr(p.description, info[2]));
+        addParagraph(tr("सामग्री की सामान्य सूची", "General Samagri List"), tr(p.samagri, info[3]));
         addParagraph(tr("बुकिंग प्रक्रिया", "Booking Process"), tr("तारीख, समय और पूरा पता भरें। आपकी जानकारी WhatsApp पर भेजने के लिए खुलेगी। पंडित जी और दक्षिणा की पुष्टि अलग से की जाएगी।", "Enter the date, time and full address. Your booking details will be saved and opened in WhatsApp. Priest availability and dakshina will be confirmed separately."));
         button(tr("इस पूजा की बुकिंग करें", "Book This Puja"), () -> bookingForm(p.name));
         button(tr("सभी पूजा देखें", "View All Puja"), () -> allPujas());
