@@ -570,6 +570,14 @@ public class MainActivity extends Activity {
         layout.addView(box, p);
     }
 
+    private void homeLogo() {
+        TextView watermark = txt("ॐ  S G  ✦", 19, gold, true);
+        watermark.setGravity(Gravity.CENTER);
+        watermark.setAlpha(0.35f);
+        watermark.setPadding(0, dp(5), 0, dp(5));
+        layout.addView(watermark, new LinearLayout.LayoutParams(-1, dp(34)));
+    }
+
     private void heading(String s) {
         TextView t = txt(s, 20, navy, true);
         t.setGravity(Gravity.CENTER);
@@ -594,7 +602,7 @@ public class MainActivity extends Activity {
 
     private void home() {
         setup();
-        logo();
+        homeLogo();
 
 
         // Daily suggestions strip
