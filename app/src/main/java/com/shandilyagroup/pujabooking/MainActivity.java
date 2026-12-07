@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(6), dp(5), dp(6), dp(5));
-        top.setBackgroundColor(navy);
+        top.setBackground(bg(Color.rgb(7, 27, 73), 0));
 
         TextView menuButton = txt("☰", 27, Color.WHITE, true);
         menuButton.setGravity(Gravity.CENTER);
@@ -259,8 +259,7 @@ public class MainActivity extends Activity {
         LinearLayout brandBox = new LinearLayout(this);
         brandBox.setOrientation(LinearLayout.VERTICAL);
         brandBox.setGravity(Gravity.CENTER);
-        TextView brandLogo = txt("✦ SG ✦", 17, gold, true);
-        brandLogo.setGravity(Gravity.CENTER);
+        View brandLogo = createKundliLogo(42);
         TextView brand = txt("SHANDILYA GROUP", 11, Color.WHITE, true);
         brand.setGravity(Gravity.CENTER);
         brandBox.addView(brandLogo);
@@ -288,7 +287,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.setBackgroundColor(Color.rgb(250, 247, 239));
+        tabScroll.setBackgroundColor(Color.WHITE);
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
@@ -303,7 +302,7 @@ public class MainActivity extends Activity {
             TextView tab = txt(tabNames[i], 13, navy, true);
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(15), dp(10), dp(15), dp(10));
-            tab.setBackground(bg(Color.WHITE, 18));
+            tab.setBackground(bg(Color.rgb(238, 243, 255), 18));
 
             LinearLayout.LayoutParams tabParams =
                     new LinearLayout.LayoutParams(-2, -2);
@@ -329,7 +328,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView featureScroll = new HorizontalScrollView(this);
         featureScroll.setHorizontalScrollBarEnabled(false);
-        featureScroll.setBackgroundColor(Color.WHITE);
+        featureScroll.setBackgroundColor(Color.rgb(248, 250, 255));
 
         LinearLayout featureRow = new LinearLayout(this);
         featureRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -410,7 +409,7 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(navy);
+        nav.setBackgroundColor(Color.rgb(7, 27, 73));
         nav.setPadding(0, dp(6), 0, dp(20));
         String[][] items = isEnglish()
                 ? new String[][]{{"⌂", "Home"}, {"▣", "My Bookings"}, {"●", "Profile"}}
@@ -563,6 +562,33 @@ public class MainActivity extends Activity {
                 .setNegativeButton(tr("बंद करें", "Close"), null)
                 .show();
     }
+    private View createKundliLogo(int size) {
+        FrameLayout emblem = new FrameLayout(this);
+        GradientDrawable outer = new GradientDrawable();
+        outer.setShape(GradientDrawable.OVAL);
+        outer.setColor(navy);
+        outer.setStroke(dp(2), gold);
+        emblem.setBackground(outer);
+        TextView ring = txt("✦  ☽  ✦", 10, gold, true);
+        ring.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams ringParams = new FrameLayout.LayoutParams(-1, -1);
+        emblem.addView(ring, ringParams);
+        TextView center = txt("SG", 19, gold, true);
+        center.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams centerParams =
+                new FrameLayout.LayoutParams(-1, -1);
+        centerParams.setMargins(dp(7), dp(7), dp(7), dp(7));
+        GradientDrawable inner = new GradientDrawable();
+        inner.setShape(GradientDrawable.OVAL);
+        inner.setColor(navy);
+        inner.setStroke(dp(1), gold);
+        center.setBackground(inner);
+        emblem.addView(center, centerParams);
+        emblem.setContentDescription("Shandilya Group Kundli Emblem");
+        emblem.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+        return emblem;
+    }
+
     private void logo() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -570,14 +596,15 @@ public class MainActivity extends Activity {
         box.setPadding(12, 22, 12, 22);
         box.setBackground(bg(navy, 22));
 
-        String[] lines = {"ॐ", "श्री गणेशाय नमः", "S G",
-                "SHANDILYA GROUP", "पूजा बुकिंग एवं पंडित सेवा",
-                "✦  ☾  ✧  ॐ  ✧  ☽  ✦"};
-        int[] sizes = {32, 17, 44, 21, 15, 18};
+        box.addView(createKundliLogo(104));
+        String[] lines = {"ॐ", "श्री गणेशाय नमः",
+                "SHANDILYA GROUP", "पूजा बुकिंग एवं पंडित सेवा"};
+        int[] sizes = {28, 16, 21, 15};
         for (int i = 0; i < lines.length; i++) {
-            TextView t = txt(lines[i], sizes[i], i == 0 || i == 2 || i == 5 ? gold : Color.WHITE, true);
-            if (i == 4) t.setTextColor(gold);
+            TextView t = txt(lines[i], sizes[i],
+                    i == 0 || i == 3 ? gold : Color.WHITE, true);
             t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(5), 0, dp(5));
             box.addView(t);
         }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
