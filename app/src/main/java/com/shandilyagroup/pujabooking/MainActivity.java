@@ -347,98 +347,108 @@ public class MainActivity extends Activity {
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setGravity(Gravity.CENTER);
-        hero.setPadding(dp(18), dp(22), dp(18), dp(22));
-        hero.setBackground(bg(navy, 22));
+        hero.setPadding(dp(18), dp(20), dp(18), dp(20));
+        hero.setBackground(bg(navy, 20));
         hero.setElevation(dp(4));
 
-        TextView welcome = txt("॥ शुभारंभ ॥", 17, gold, true);
-        welcome.setGravity(Gravity.CENTER);
+        TextView welcome = txt(
+                tr("नमस्ते! आपका स्वागत है", "Namaste! Welcome"),
+                15, gold, true);
         hero.addView(welcome);
 
         TextView title = txt(
-                tr("आपका व्यक्तिगत ज्योतिष मार्गदर्शन", "Your Personal Astrology Guide"),
-                22, Color.WHITE, true);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(10), 0, dp(8));
+                tr("आपका ज्योतिष संसार", "Your Astrology Universe"),
+                25, Color.WHITE, true);
+        title.setPadding(0, dp(7), 0, dp(5));
         hero.addView(title);
 
         TextView subtitle = txt(
-                tr("कुंडली • राशिफल • AI ज्योतिष • पूजा सेवा",
-                   "Kundli • Horoscope • AI Astrology • Puja Services"),
-                13, gold, true);
-        subtitle.setGravity(Gravity.CENTER);
+                tr("कुंडली • राशिफल • पंचांग • ज्योतिष परामर्श",
+                   "Kundli • Horoscope • Panchang • Astrology"),
+                12, Color.WHITE, false);
         hero.addView(subtitle);
 
-        TextView location = txt(
-                tr("परंपरा और तकनीक का संगम", "Tradition meets technology"),
-                13, Color.WHITE, false);
-        location.setGravity(Gravity.CENTER);
-        location.setPadding(0, dp(10), 0, 0);
-        hero.addView(location);
+        TextView kundliAction = txt(
+                tr("✦  अपनी जन्म कुंडली बनाएँ  ›",
+                   "✦  Create Your Birth Chart  ›"),
+                15, navy, true);
+        kundliAction.setGravity(Gravity.CENTER);
+        kundliAction.setPadding(dp(12), dp(12), dp(12), dp(12));
+        kundliAction.setBackground(bg(gold, 12));
+        LinearLayout.LayoutParams actionParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        actionParams.topMargin = dp(16);
+        hero.addView(kundliAction, actionParams);
+        kundliAction.setOnClickListener(v ->
+                startActivity(new Intent(this, KundliActivity.class)));
 
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-        hp.setMargins(0, 0, 0, dp(12));
-        layout.addView(hero, hp);
+        LinearLayout.LayoutParams heroParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        heroParams.setMargins(0, 0, 0, dp(12));
+        layout.addView(hero, heroParams);
 
-        heading(tr("ज्योतिष एवं कुंडली सेवाएँ", "Astrology & Kundli Services"));
+        heading(tr("ज्योतिष सेवाएँ", "Astrology Services"));
+
         TextView intro = txt(
-                tr("अपनी ज्योतिष सेवा चुनें", "Choose an astrology service"),
-                14, Color.DKGRAY, false);
+                tr("अपनी जरूरत की सेवा चुनें", "Choose a service"),
+                13, Color.DKGRAY, false);
         intro.setGravity(Gravity.CENTER);
         layout.addView(intro);
 
         String[][] services = {
-            {"🤖", "AI ज्योतिषी", "AI Astrologer"},
             {"🔯", "जन्म कुंडली", "Birth Kundli"},
+            {"🤖", "AI ज्योतिषी", "AI Astrologer"},
             {"💞", "कुंडली मिलान", "Kundli Matching"},
             {"🌞", "दैनिक राशिफल", "Daily Horoscope"},
-            {"📅", "पंचांग एवं मुहूर्त", "Panchang & Muhurat"},
-            {"🪐", "ग्रह एवं दशा", "Planets & Dasha"}
+            {"📅", "पंचांग", "Panchang"},
+            {" शुभ ", "शुभ मुहूर्त", "Auspicious Muhurat"},
+            {"🪐", "ग्रह एवं दशा", "Planets & Dasha"},
+            {"📜", "कुंडली रिपोर्ट", "Kundli Reports"},
+            {"🙏", "ज्योतिष परामर्श", "Astrology Consultation"}
         };
 
-        for (int i = 0; i < services.length; i += 2) {
+        for (int i = 0; i < services.length; i += 3) {
             LinearLayout serviceRow = new LinearLayout(this);
             serviceRow.setOrientation(LinearLayout.HORIZONTAL);
             serviceRow.setGravity(Gravity.CENTER);
             layout.addView(serviceRow);
 
-            for (int j = i; j < Math.min(i + 2, services.length); j++) {
+            for (int j = i; j < Math.min(i + 3, services.length); j++) {
                 final int index = j;
                 LinearLayout card = new LinearLayout(this);
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER);
-                card.setPadding(dp(8), dp(14), dp(8), dp(14));
+                card.setPadding(dp(5), dp(13), dp(5), dp(13));
                 card.setMinimumHeight(dp(112));
-                card.setBackground(bg(Color.rgb(255, 253, 247), 18));
-                card.setElevation(dp(3));
+                card.setBackground(bg(Color.WHITE, 14));
+                card.setElevation(dp(2));
 
-                TextView symbol = txt(services[j][0], 29, gold, true);
+                TextView symbol = txt(services[j][0], 25, gold, true);
                 symbol.setGravity(Gravity.CENTER);
                 card.addView(symbol);
 
                 TextView name = txt(
                         isEnglish() ? services[j][2] : services[j][1],
-                        14, navy, true);
+                        12, navy, true);
                 name.setGravity(Gravity.CENTER);
-                name.setPadding(0, dp(7), 0, dp(3));
+                name.setPadding(0, dp(7), 0, dp(4));
                 card.addView(name);
 
                 TextView hint = txt(
-                        index == 1
-                            ? tr("कुंडली बनाएँ ›", "Create chart ›")
-                            : tr("सेवा देखें ›", "Explore ›"),
-                        11, Color.rgb(130, 95, 35), false);
+                        index == 0
+                                ? tr("कुंडली बनाएँ ›", "Create ›")
+                                : tr("जल्द उपलब्ध", "Coming soon"),
+                        10, Color.rgb(130, 95, 35), false);
                 hint.setGravity(Gravity.CENTER);
                 card.addView(hint);
 
-                LinearLayout.LayoutParams cp =
+                LinearLayout.LayoutParams cardParams =
                         new LinearLayout.LayoutParams(0, -2, 1f);
-                cp.setMargins(dp(4), dp(6), dp(4), dp(6));
-                serviceRow.addView(card, cp);
+                cardParams.setMargins(dp(3), dp(5), dp(3), dp(5));
+                serviceRow.addView(card, cardParams);
 
                 card.setOnClickListener(v -> {
-                    if (index == 1) {
+                    if (index == 0) {
                         startActivity(new Intent(this, KundliActivity.class));
                     } else {
                         String feature = isEnglish()
@@ -446,14 +456,38 @@ public class MainActivity extends Activity {
                         new AlertDialog.Builder(this)
                                 .setTitle(feature)
                                 .setMessage(tr(
-                                    "यह सुविधा Shandilya Group ऐप में जोड़ी जा रही है।",
-                                    "This feature is being added to the Shandilya Group app."))
+                                    "यह सुविधा अभी विकसित की जा रही है।",
+                                    "This feature is currently being developed."))
                                 .setPositiveButton(tr("ठीक है", "OK"), null)
                                 .show();
                     }
                 });
             }
         }
+
+        LinearLayout infoCard = new LinearLayout(this);
+        infoCard.setOrientation(LinearLayout.VERTICAL);
+        infoCard.setPadding(dp(16), dp(15), dp(16), dp(15));
+        infoCard.setBackground(bg(Color.rgb(255, 253, 247), 16));
+        infoCard.setElevation(dp(2));
+
+        TextView infoTitle = txt(
+                tr("आपकी कुंडली, आपका मार्गदर्शन",
+                   "Your Kundli, Your Guidance"),
+                17, navy, true);
+        infoCard.addView(infoTitle);
+
+        TextView infoText = txt(
+                tr("जन्म विवरण के आधार पर कुंडली और ज्योतिष सेवाओं का अनुभव करें।",
+                   "Explore birth-chart and astrology services using your birth details."),
+                13, Color.DKGRAY, false);
+        infoText.setPadding(0, dp(7), 0, 0);
+        infoCard.addView(infoText);
+
+        LinearLayout.LayoutParams infoParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        infoParams.setMargins(0, dp(12), 0, dp(12));
+        layout.addView(infoCard, infoParams);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
