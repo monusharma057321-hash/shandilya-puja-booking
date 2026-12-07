@@ -326,10 +326,12 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView featureScroll = new HorizontalScrollView(this);
         featureScroll.setHorizontalScrollBarEnabled(false);
-        featureScroll.setPadding(dp(5), dp(8), dp(5), dp(8));
+        featureScroll.setFillViewport(true);
+        featureScroll.setPadding(dp(3), dp(4), dp(3), dp(4));
 
         LinearLayout featureRow = new LinearLayout(this);
         featureRow.setOrientation(LinearLayout.HORIZONTAL);
+        featureRow.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
 
         String[][] mainFeatures = {
             {"🔮", "Kundli AI"},
@@ -345,15 +347,15 @@ public class MainActivity extends Activity {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(12), dp(13), dp(12), dp(13));
+            card.setPadding(dp(3), dp(7), dp(3), dp(7));
             card.setBackground(bg(Color.WHITE, 14));
             card.setElevation(dp(3));
 
-            TextView symbol = txt(mainFeatures[i][0], 27, gold, true);
+            TextView symbol = txt(mainFeatures[i][0], 21, gold, true);
             symbol.setGravity(Gravity.CENTER);
-            TextView label = txt(mainFeatures[i][1], 12, navy, true);
+            TextView label = txt(mainFeatures[i][1], 10, navy, true);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, dp(7), 0, 0);
+            label.setPadding(0, dp(4), 0, 0);
 
             card.addView(symbol);
             card.addView(label);
