@@ -248,9 +248,9 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(6), dp(5), dp(6), dp(5));
-        top.setBackgroundColor(Color.WHITE);
+        top.setBackgroundColor(navy);
 
-        TextView menuButton = txt("☰", 27, navy, true);
+        TextView menuButton = txt("☰", 27, Color.WHITE, true);
         menuButton.setGravity(Gravity.CENTER);
         menuButton.setPadding(dp(8), dp(8), dp(8), dp(8));
         menuButton.setOnClickListener(v -> showAppMenu());
@@ -261,7 +261,7 @@ public class MainActivity extends Activity {
         brandBox.setGravity(Gravity.CENTER);
         TextView brandLogo = txt("✦ SG ✦", 17, gold, true);
         brandLogo.setGravity(Gravity.CENTER);
-        TextView brand = txt("SHANDILYA GROUP", 11, navy, true);
+        TextView brand = txt("SHANDILYA GROUP", 11, Color.WHITE, true);
         brand.setGravity(Gravity.CENTER);
         brandBox.addView(brandLogo);
         brandBox.addView(brand);
@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
         String[] topNames = {"वॉलेट", "नोटिफिकेशन", "सर्च"};
         for (int i = 0; i < topIcons.length; i++) {
             final String feature = topNames[i];
-            TextView action = txt(topIcons[i], 22, navy, true);
+            TextView action = txt(topIcons[i], 22, Color.WHITE, true);
             action.setGravity(Gravity.CENTER);
             action.setPadding(dp(7), dp(9), dp(7), dp(9));
             action.setOnClickListener(v ->
@@ -288,6 +288,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.setBackgroundColor(Color.rgb(250, 247, 239));
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
@@ -325,10 +326,15 @@ public class MainActivity extends Activity {
         root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
 
 
+
+        HorizontalScrollView featureScroll = new HorizontalScrollView(this);
+        featureScroll.setHorizontalScrollBarEnabled(false);
+        featureScroll.setBackgroundColor(Color.WHITE);
+
         LinearLayout featureRow = new LinearLayout(this);
         featureRow.setOrientation(LinearLayout.HORIZONTAL);
-        featureRow.setGravity(Gravity.CENTER);
-        featureRow.setPadding(dp(3), dp(5), dp(3), dp(5));
+        featureRow.setGravity(Gravity.CENTER_VERTICAL);
+        featureRow.setPadding(dp(7), dp(10), dp(7), dp(10));
 
         String[][] mainFeatures = {
             {"🔮", "Kundli AI"},
@@ -338,33 +344,40 @@ public class MainActivity extends Activity {
             {"🙏", "पूजा बुकिंग"}
         };
 
+        int[] featureColors = {
+            Color.rgb(237, 228, 255),
+            Color.rgb(255, 230, 239),
+            Color.rgb(255, 244, 214),
+            Color.rgb(224, 240, 255),
+            Color.rgb(225, 244, 231)
+        };
+
         for (int i = 0; i < mainFeatures.length; i++) {
             final int featureIndex = i;
 
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(1), dp(6), dp(1), dp(6));
-            card.setBackground(bg(Color.WHITE, 12));
-            card.setElevation(dp(2));
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(dp(7), dp(2), dp(7), dp(2));
 
-            TextView symbol = txt(mainFeatures[i][0], 19, gold, true);
+            TextView symbol = txt(mainFeatures[i][0], 25, navy, true);
             symbol.setGravity(Gravity.CENTER);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(featureColors[i]);
+            symbol.setBackground(circle);
+            symbol.setGravity(Gravity.CENTER);
+            item.addView(symbol, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
-            TextView label = txt(mainFeatures[i][1], 9, navy, true);
+            TextView label = txt(mainFeatures[i][1], 10, navy, true);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(2);
-            label.setPadding(0, dp(3), 0, 0);
+            label.setPadding(0, dp(6), 0, 0);
+            item.addView(label, new LinearLayout.LayoutParams(dp(76), dp(34)));
 
-            card.addView(symbol);
-            card.addView(label);
+            featureRow.addView(item, new LinearLayout.LayoutParams(-2, -2));
 
-            LinearLayout.LayoutParams cp =
-                    new LinearLayout.LayoutParams(0, dp(78), 1f);
-            cp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            featureRow.addView(card, cp);
-
-            card.setOnClickListener(v -> {
+            item.setOnClickListener(v -> {
                 if (featureIndex == 0) {
                     startActivity(new Intent(this, KundliActivity.class));
                 } else if (featureIndex == 4) {
@@ -382,7 +395,9 @@ public class MainActivity extends Activity {
             });
         }
 
-        root.addView(featureRow, new LinearLayout.LayoutParams(-1, -2));
+        featureScroll.addView(featureRow);
+        root.addView(featureScroll, new LinearLayout.LayoutParams(-1, -2));
+
 
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
@@ -600,9 +615,72 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private void homeHero() {
+        LinearLayout banner = new LinearLayout(this);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(17), dp(17), dp(12), dp(17));
+
+        GradientDrawable gradient = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(7, 27, 73), Color.rgb(30, 76, 137)});
+        gradient.setCornerRadius(dp(18));
+        banner.setBackground(gradient);
+        banner.setElevation(dp(4));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        TextView tag = txt("✦ SHANDILYA AI ✦", 10, Color.rgb(244, 205, 112), true);
+        content.addView(tag);
+
+        TextView title = txt(
+                tr("अपनी कुंडली को जानें", "Discover Your Horoscope"),
+                19, Color.WHITE, true);
+        title.setPadding(0, dp(7), 0, dp(5));
+        content.addView(title);
+
+        TextView description = txt(
+                tr("ज्योतिष और AI के साथ पाएं जीवन के सवालों के जवाब",
+                   "Explore life's questions with astrology and AI"),
+                11, Color.WHITE, false);
+        description.setMaxLines(2);
+        content.addView(description);
+
+        TextView action = txt(
+                tr("अभी कुंडली बनाएं  →", "Create Kundli  →"),
+                12, Color.WHITE, true);
+        action.setGravity(Gravity.CENTER);
+        action.setPadding(dp(13), dp(9), dp(13), dp(9));
+        action.setBackground(bg(Color.rgb(180, 128, 40), 18));
+
+        LinearLayout.LayoutParams actionParams =
+                new LinearLayout.LayoutParams(-2, -2);
+        actionParams.setMargins(0, dp(12), 0, 0);
+        content.addView(action, actionParams);
+
+        banner.addView(content, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView symbol = txt("🔮", 48, Color.WHITE, true);
+        symbol.setGravity(Gravity.CENTER);
+        banner.addView(symbol, new LinearLayout.LayoutParams(dp(70), dp(85)));
+
+        LinearLayout.LayoutParams bannerParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        bannerParams.setMargins(0, dp(5), 0, dp(12));
+        layout.addView(banner, bannerParams);
+
+        banner.setOnClickListener(v ->
+                startActivity(new Intent(this, KundliActivity.class)));
+        action.setOnClickListener(v ->
+                startActivity(new Intent(this, KundliActivity.class)));
+    }
+
     private void home() {
         setup();
         homeLogo();
+        homeHero();
 
 
         // Daily suggestions strip
