@@ -324,14 +324,11 @@ public class MainActivity extends Activity {
         tabScroll.addView(tabs);
         root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
 
-        HorizontalScrollView featureScroll = new HorizontalScrollView(this);
-        featureScroll.setHorizontalScrollBarEnabled(false);
-        featureScroll.setFillViewport(true);
-        featureScroll.setPadding(dp(3), dp(4), dp(3), dp(4));
 
         LinearLayout featureRow = new LinearLayout(this);
         featureRow.setOrientation(LinearLayout.HORIZONTAL);
-        featureRow.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        featureRow.setGravity(Gravity.CENTER);
+        featureRow.setPadding(dp(3), dp(5), dp(3), dp(5));
 
         String[][] mainFeatures = {
             {"🔮", "Kundli AI"},
@@ -347,22 +344,24 @@ public class MainActivity extends Activity {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(3), dp(7), dp(3), dp(7));
-            card.setBackground(bg(Color.WHITE, 14));
-            card.setElevation(dp(3));
+            card.setPadding(dp(1), dp(6), dp(1), dp(6));
+            card.setBackground(bg(Color.WHITE, 12));
+            card.setElevation(dp(2));
 
-            TextView symbol = txt(mainFeatures[i][0], 21, gold, true);
+            TextView symbol = txt(mainFeatures[i][0], 19, gold, true);
             symbol.setGravity(Gravity.CENTER);
-            TextView label = txt(mainFeatures[i][1], 10, navy, true);
+
+            TextView label = txt(mainFeatures[i][1], 9, navy, true);
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, dp(4), 0, 0);
+            label.setMaxLines(2);
+            label.setPadding(0, dp(3), 0, 0);
 
             card.addView(symbol);
             card.addView(label);
 
             LinearLayout.LayoutParams cp =
-                    new LinearLayout.LayoutParams(dp(118), dp(105));
-            cp.setMargins(dp(5), dp(3), dp(5), dp(3));
+                    new LinearLayout.LayoutParams(0, dp(78), 1f);
+            cp.setMargins(dp(2), dp(2), dp(2), dp(2));
             featureRow.addView(card, cp);
 
             card.setOnClickListener(v -> {
@@ -383,8 +382,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        featureScroll.addView(featureRow);
-        root.addView(featureScroll, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(featureRow, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
