@@ -348,7 +348,7 @@ public class MainActivity extends Activity {
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER);
-        hero.setPadding(dp(18), dp(24), dp(18), dp(24));
+        hero.setPadding(dp(18), dp(22), dp(18), dp(22));
         hero.setBackground(bg(navy, 22));
         hero.setElevation(dp(4));
 
@@ -356,33 +356,112 @@ public class MainActivity extends Activity {
         welcome.setGravity(Gravity.CENTER);
         hero.addView(welcome);
 
-        TextView title = txt(tr("आपकी आस्था, हमारी सेवा", "Your faith, our service"), 23, Color.WHITE, true);
+        TextView title = txt(
+                tr("आपका व्यक्तिगत ज्योतिष मार्गदर्शन", "Your Personal Astrology Guide"),
+                22, Color.WHITE, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(10), 0, dp(8));
         hero.addView(title);
 
         TextView subtitle = txt(
-                tr("जन्म कुंडली  •  पूजा पाठ  •  योग्य पंडित सेवा", "Birth chart  •  Puja services  •  Qualified priests"),
+                tr("कुंडली • राशिफल • AI ज्योतिष • पूजा सेवा",
+                   "Kundli • Horoscope • AI Astrology • Puja Services"),
                 13, gold, true);
         subtitle.setGravity(Gravity.CENTER);
         hero.addView(subtitle);
 
-        TextView location = txt(tr("भारत एवं विश्वभर में पूजा बुकिंग", "Puja bookings in India and worldwide"), 13,
-                Color.WHITE, false);
+        TextView location = txt(
+                tr("परंपरा और तकनीक का संगम", "Tradition meets technology"),
+                13, Color.WHITE, false);
         location.setGravity(Gravity.CENTER);
-        location.setPadding(0, dp(12), 0, 0);
+        location.setPadding(0, dp(10), 0, 0);
         hero.addView(location);
 
-        LinearLayout.LayoutParams heroParams =
-                new LinearLayout.LayoutParams(-1, -2);
-        heroParams.setMargins(0, 0, 0, dp(18));
-        layout.addView(hero, heroParams);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.setMargins(0, 0, 0, dp(12));
+        layout.addView(hero, hp);
 
-        heading(tr("पूजा की श्रेणियाँ", "Puja Categories"));
-        TextView intro = txt(tr("अपनी आवश्यकता के अनुसार पूजा चुनें", "Choose a puja according to your needs"), 14,
-                Color.DKGRAY, false);
+        heading(tr("ज्योतिष एवं कुंडली सेवाएँ", "Astrology & Kundli Services"));
+        TextView intro = txt(
+                tr("अपनी ज्योतिष सेवा चुनें", "Choose an astrology service"),
+                14, Color.DKGRAY, false);
         intro.setGravity(Gravity.CENTER);
         layout.addView(intro);
+
+        String[][] services = {
+            {"🤖", "AI ज्योतिषी", "AI Astrologer"},
+            {"🔯", "जन्म कुंडली", "Birth Kundli"},
+            {"💞", "कुंडली मिलान", "Kundli Matching"},
+            {"🌞", "दैनिक राशिफल", "Daily Horoscope"},
+            {"📅", "पंचांग एवं मुहूर्त", "Panchang & Muhurat"},
+            {"🪐", "ग्रह एवं दशा", "Planets & Dasha"}
+        };
+
+        for (int i = 0; i < services.length; i += 2) {
+            LinearLayout serviceRow = new LinearLayout(this);
+            serviceRow.setOrientation(LinearLayout.HORIZONTAL);
+            serviceRow.setGravity(Gravity.CENTER);
+            layout.addView(serviceRow);
+
+            for (int j = i; j < Math.min(i + 2, services.length); j++) {
+                final int index = j;
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER);
+                card.setPadding(dp(8), dp(14), dp(8), dp(14));
+                card.setMinimumHeight(dp(112));
+                card.setBackground(bg(Color.rgb(255, 253, 247), 18));
+                card.setElevation(dp(3));
+
+                TextView symbol = txt(services[j][0], 29, gold, true);
+                symbol.setGravity(Gravity.CENTER);
+                card.addView(symbol);
+
+                TextView name = txt(
+                        isEnglish() ? services[j][2] : services[j][1],
+                        14, navy, true);
+                name.setGravity(Gravity.CENTER);
+                name.setPadding(0, dp(7), 0, dp(3));
+                card.addView(name);
+
+                TextView hint = txt(
+                        index == 1
+                            ? tr("कुंडली बनाएँ ›", "Create chart ›")
+                            : tr("सेवा देखें ›", "Explore ›"),
+                        11, Color.rgb(130, 95, 35), false);
+                hint.setGravity(Gravity.CENTER);
+                card.addView(hint);
+
+                LinearLayout.LayoutParams cp =
+                        new LinearLayout.LayoutParams(0, -2, 1f);
+                cp.setMargins(dp(4), dp(6), dp(4), dp(6));
+                serviceRow.addView(card, cp);
+
+                card.setOnClickListener(v -> {
+                    if (index == 1) {
+                        startActivity(new Intent(this, KundliActivity.class));
+                    } else {
+                        String feature = isEnglish()
+                                ? services[index][2] : services[index][1];
+                        new AlertDialog.Builder(this)
+                                .setTitle(feature)
+                                .setMessage(tr(
+                                    "यह सुविधा Shandilya Group ऐप में जोड़ी जा रही है।",
+                                    "This feature is being added to the Shandilya Group app."))
+                                .setPositiveButton(tr("ठीक है", "OK"), null)
+                                .show();
+                    }
+                });
+            }
+        }
+
+        heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
+        TextView pujaIntro = txt(
+                tr("अपनी आवश्यकता के अनुसार पूजा चुनें",
+                   "Choose a puja according to your needs"),
+                14, Color.DKGRAY, false);
+        pujaIntro.setGravity(Gravity.CENTER);
+        layout.addView(pujaIntro);
 
         ArrayList<String> categories = new ArrayList<>();
         for (Puja p : pujas) {
@@ -390,9 +469,9 @@ public class MainActivity extends Activity {
         }
 
         String[] symbols = {"🪔", "🙏", "🌺", "🔱", "🏠", "📿", "🌞", "🕉️"};
-
         LinearLayout row = null;
         int col = 0;
+
         for (int i = 0; i < categories.size(); i++) {
             if (row == null || col == 2) {
                 row = new LinearLayout(this);
@@ -425,8 +504,9 @@ public class MainActivity extends Activity {
             name.setPadding(0, dp(7), 0, dp(4));
             card.addView(name);
 
-            TextView total = txt(tr(count + " पूजा सेवाएँ  ›", count + " puja services  ›"), 12,
-                    Color.rgb(130, 95, 35), true);
+            TextView total = txt(
+                    tr(count + " पूजा सेवाएँ  ›", count + " puja services  ›"),
+                    12, Color.rgb(130, 95, 35), true);
             total.setGravity(Gravity.CENTER);
             card.addView(total);
 
@@ -434,7 +514,6 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, -2, 1f);
             cp.setMargins(dp(4), dp(6), dp(4), dp(6));
             row.addView(card, cp);
-
             card.setOnClickListener(v -> openPujaCategory(category));
             col++;
         }
@@ -444,10 +523,8 @@ public class MainActivity extends Activity {
             row.addView(spacer, new LinearLayout.LayoutParams(0, dp(1), 1f));
         }
 
-        button(tr("सभी पूजा सेवाएँ देखें  ›", "View All Puja Services  ›"), () -> allPujas());
-
-        button(tr("जन्म कुंडली बनाएँ  ✦", "Create Birth Chart  ✦"),
-                () -> startActivity(new Intent(this, KundliActivity.class)));
+        button(tr("सभी पूजा सेवाएँ देखें  ›", "View All Puja Services  ›"),
+                () -> allPujas());
 
         heading(tr("Shandilya Group से जुड़ें", "Join Shandilya Group"));
 
@@ -464,7 +541,7 @@ public class MainActivity extends Activity {
                 () -> startPhoneLogin("एडमिन"), Color.rgb(25, 100, 65));
 
         TextView footer = txt(
-                "SHANDILYA GROUP  •  GURUGRAM\n॥ धर्मो रक्षति रक्षितः ॥",
+                "SHANDILYA GROUP\n॥ धर्मो रक्षति रक्षितः ॥",
                 13, gold, true);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(25), 0, dp(12));
