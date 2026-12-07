@@ -239,24 +239,27 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(cream);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(
-                    v.getPaddingLeft(),
-                    insets.getSystemWindowInsetTop(),
-                    v.getPaddingRight(),
-                    insets.getSystemWindowInsetBottom()
-            );
+            v.setPadding(v.getPaddingLeft(), insets.getSystemWindowInsetTop(),
+                    v.getPaddingRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
 
-        TextView languageBar = txt(
-                isEnglish() ? "🌐 Language: English  ▼" : "🌐 भाषा: हिन्दी  ▼",
-                14, navy, true);
-        languageBar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        languageBar.setPadding(dp(10), dp(10), dp(10), dp(10));
-        LinearLayout.LayoutParams languageParams = new LinearLayout.LayoutParams(-1, -2);
-        languageParams.topMargin = dp(8);
-        root.addView(languageBar, languageParams);
-        languageBar.setOnClickListener(v -> showLanguagePicker());
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(8), dp(4), dp(12), dp(4));
+
+        TextView menuButton = txt("☰", 27, navy, true);
+        menuButton.setGravity(Gravity.CENTER);
+        menuButton.setPadding(dp(12), dp(8), dp(18), dp(8));
+        menuButton.setOnClickListener(v -> showAppMenu());
+        top.addView(menuButton, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView brand = txt("SHANDILYA GROUP", 14, navy, true);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+
+        root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
@@ -288,8 +291,23 @@ public class MainActivity extends Activity {
             tab.addView(label);
             tab.setOnClickListener(v -> {
                 if (index == 0) home();
-                else if (index == 1) myBookings();
-                else customerProfile();
+                else if (index == 1) {
+                    FirebaseUser u = firebaseAuth == null ? null : firebaseAuth.getCurrentUser();
+                    if (u == null) startPhoneLogin("ग्राहक");
+                    else firestore.collection("users").document(u.getUid()).get()
+                            .addOnSuccessListener(d -> {
+                                if ("pandit".equals(d.getString("role"))) panditBookings();
+                                else myBookings();
+                            });
+                } else {
+                    FirebaseUser u = firebaseAuth == null ? null : firebaseAuth.getCurrentUser();
+                    if (u == null) startPhoneLogin("ग्राहक");
+                    else firestore.collection("users").document(u.getUid()).get()
+                            .addOnSuccessListener(d -> {
+                                if ("pandit".equals(d.getString("role"))) panditProfile();
+                                else customerProfile();
+                            });
+                }
             });
             nav.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
         }
@@ -297,6 +315,116 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+    private void showAppMenu() {
+        ScrollView sc = new ScrollView(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18), dp(12), dp(18), dp(18));
+        panel.setBackgroundColor(cream);
+        sc.addView(panel);
+
+        LinearLayout profile = new LinearLayout(this);
+        profile.setOrientation(LinearLayout.VERTICAL);
+        profile.setGravity(Gravity.CENTER);
+        profile.setPadding(dp(12), dp(16), dp(12), dp(16));
+        profile.setBackground(bg(navy, 16));
+
+        ImageView photo = new ImageView(this);
+        photo.setImageResource(android.R.drawable.ic_menu_myplaces);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        LinearLayout.LayoutParams photoParams = new LinearLayout.LayoutParams(dp(76), dp(76));
+        photoParams.bottomMargin = dp(8);
+        profile.addView(photo, photoParams);
+
+        TextView name = txt(tr("आपका प्रोफाइल", "Your Profile"), 18, Color.WHITE, true);
+        name.setGravity(Gravity.CENTER);
+        profile.addView(name);
+
+        TextView phone = txt("", 14, Color.WHITE, false);
+        phone.setGravity(Gravity.CENTER);
+        profile.addView(phone);
+        panel.addView(profile);
+
+        FirebaseUser user = firebaseAuth == null ? null : firebaseAuth.getCurrentUser();
+        if (user != null && firestore != null) {
+            phone.setText(user.getPhoneNumber() == null ? "" : user.getPhoneNumber());
+            firestore.collection("users").document(user.getUid()).get()
+                    .addOnSuccessListener(doc -> {
+                        String role = doc.getString("role");
+                        boolean pandit = "pandit".equals(role);
+                        String collection = pandit ? "panditProfiles" : "customerProfiles";
+                        firestore.collection(collection).document(user.getUid()).get()
+                                .addOnSuccessListener(p -> {
+                                    String n = p.getString("name");
+                                    name.setText(n == null || n.trim().isEmpty()
+                                            ? (pandit ? tr("पंडित प्रोफाइल", "Pandit Profile")
+                                                       : tr("ग्राहक प्रोफाइल", "Customer Profile")) : n);
+                                    String url = p.getString("photoUrl");
+                                    if (url != null && !url.isEmpty()) {
+                                        com.google.firebase.storage.FirebaseStorage.getInstance()
+                                                .getReferenceFromUrl(url).getBytes(3 * 1024 * 1024)
+                                                .addOnSuccessListener(bytes -> {
+                                                    android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                                    if (bm != null) photo.setImageBitmap(bm);
+                                                });
+                                    }
+                                });
+                    });
+        } else {
+            phone.setText(tr("लॉगिन नहीं किया गया", "Not logged in"));
+        }
+
+        String[] labels = {
+                "अपनी कुण्डली अपलोड करें",
+                "आपकी पसंद तय करे",
+                "नोटिफीकेशन सेटिंग",
+                "भाषा बदले",
+                "प्लान अपग्रेड करे",
+                "विज्ञापन हटाए",
+                "सुझाव दे",
+                "ऐप को रेट करे",
+                "हमारे बारे में",
+                "ज्योतिषी पंजीकरण",
+                "अपनी कुंडली चुने",
+                "डाउनलोड",
+                "रेफर करे ओर कमाये",
+                "मेरा अकाउंट",
+                "सब्सक्रेशन मैनेज करे"
+        };
+
+        for (int i = 0; i < labels.length; i++) {
+            final int item = i;
+            TextView entry = txt("›   " + labels[i], 16, navy, true);
+            entry.setPadding(dp(14), dp(13), dp(10), dp(13));
+            panel.addView(entry);
+            View line = new View(this);
+            line.setBackgroundColor(Color.rgb(225, 215, 195));
+            panel.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
+            entry.setOnClickListener(v -> {
+                if (item == 3) showLanguagePicker();
+                else if (item == 9) startPhoneLogin("पंडित");
+                else if (item == 13) {
+                    if (user == null) startPhoneLogin("ग्राहक");
+                    else firestore.collection("users").document(user.getUid()).get()
+                            .addOnSuccessListener(d -> {
+                                if ("pandit".equals(d.getString("role"))) panditProfile();
+                                else customerProfile();
+                            });
+                } else if (item == 8) {
+                    new AlertDialog.Builder(this).setTitle("Shandilya Group")
+                            .setMessage(tr("पूजा बुकिंग एवं पंडित सेवा", "Puja Booking and Pandit Services"))
+                            .setPositiveButton("OK", null).show();
+                } else {
+                    Toast.makeText(this, tr("यह सुविधा जल्द उपलब्ध होगी।", "This feature will be available soon."), Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        new AlertDialog.Builder(this)
+                .setView(sc)
+                .setNegativeButton(tr("बंद करें", "Close"), null)
+                .show();
+    }
     private void logo() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
