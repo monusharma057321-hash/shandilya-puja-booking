@@ -253,43 +253,68 @@ public class MainActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(6), dp(5), dp(6), dp(5));
+        top.setPadding(dp(8), dp(5), dp(8), dp(5));
+        top.setMinimumHeight(dp(66));
         top.setBackground(bg(isHome ? Color.rgb(5, 12, 29) : Color.rgb(7, 27, 73), 0));
 
-        TextView menuButton = txt("☰", 27, Color.WHITE, true);
+        TextView menuButton = txt("☰", 30, gold, true);
         menuButton.setGravity(Gravity.CENTER);
-        menuButton.setPadding(dp(8), dp(8), dp(8), dp(8));
         menuButton.setOnClickListener(v -> showAppMenu());
-        top.addView(menuButton);
+        top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(52)));
 
-        LinearLayout brandBox = new LinearLayout(this);
-        brandBox.setOrientation(LinearLayout.VERTICAL);
-        brandBox.setGravity(Gravity.CENTER);
-        View brandLogo = createKundliLogo(42);
-        TextView brand = txt("SHANDILYA GROUP", 11, Color.WHITE, true);
-        brand.setGravity(Gravity.CENTER);
-        brandBox.addView(brandLogo);
-        brandBox.addView(brand);
-        top.addView(brandBox, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView brand = txt("SHANDILYA GROUP", 18, gold, true);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.setSingleLine(true);
+        brand.setPadding(dp(8), 0, dp(4), 0);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -1, 1f));
 
-        String[] topIcons = {"₹", "🔔", "⌕"};
-        String[] topNames = {"वॉलेट", "नोटिफिकेशन", "सर्च"};
-        for (int i = 0; i < topIcons.length; i++) {
-            final String feature = topNames[i];
-            TextView action = txt(topIcons[i], 22, Color.WHITE, true);
-            action.setGravity(Gravity.CENTER);
-            action.setPadding(dp(7), dp(9), dp(7), dp(9));
-            action.setOnClickListener(v ->
-                    new AlertDialog.Builder(this)
-                            .setTitle(feature)
-                            .setMessage(tr("यह सुविधा अगले चरण में जोड़ी जाएगी।",
-                                           "This feature will be added in the next step."))
-                            .setPositiveButton("OK", null)
-                            .show());
-            top.addView(action);
-        }
+        FrameLayout walletBox = new FrameLayout(this);
+        android.widget.ImageView walletIcon = new android.widget.ImageView(this);
+        walletIcon.setImageResource(R.drawable.ic_wallet_gold);
+        walletIcon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams walletIconParams =
+                new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER);
+        walletBox.addView(walletIcon, walletIconParams);
+        TextView walletBalance = txt("₹0", 11, gold, true);
+        walletBalance.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams walletTextParams =
+                new FrameLayout.LayoutParams(dp(27), dp(20), Gravity.CENTER);
+        walletTextParams.topMargin = dp(3);
+        walletBox.addView(walletBalance, walletTextParams);
+        walletBox.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setTitle(tr("वॉलेट", "Wallet"))
+                        .setMessage(tr("आपका वॉलेट बैलेंस: ₹0",
+                                "Your wallet balance: ₹0"))
+                        .setPositiveButton("OK", null).show());
+        top.addView(walletBox, new LinearLayout.LayoutParams(dp(48), dp(52)));
 
-        root.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        FrameLayout notificationBox = new FrameLayout(this);
+        android.widget.ImageView bell = new android.widget.ImageView(this);
+        bell.setImageResource(R.drawable.ic_bell_gold);
+        bell.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        notificationBox.addView(bell, new FrameLayout.LayoutParams(dp(36), dp(42), Gravity.CENTER));
+        notificationBox.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setTitle(tr("नोटिफिकेशन", "Notifications"))
+                        .setMessage(tr("नोटिफिकेशन सुविधा अगले चरण में जोड़ी जाएगी।",
+                                "Notifications will be added in the next step."))
+                        .setPositiveButton("OK", null).show());
+        top.addView(notificationBox, new LinearLayout.LayoutParams(dp(48), dp(52)));
+
+        android.widget.ImageView search = new android.widget.ImageView(this);
+        search.setImageResource(R.drawable.ic_search_gold);
+        search.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        search.setPadding(dp(6), dp(6), dp(6), dp(6));
+        search.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                        .setTitle(tr("सर्च", "Search"))
+                        .setMessage(tr("सर्च सुविधा अगले चरण में जोड़ी जाएगी।",
+                                "Search will be added in the next step."))
+                        .setPositiveButton("OK", null).show());
+        top.addView(search, new LinearLayout.LayoutParams(dp(48), dp(52)));
+
+        root.addView(top, new LinearLayout.LayoutParams(-1, dp(66)));
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
