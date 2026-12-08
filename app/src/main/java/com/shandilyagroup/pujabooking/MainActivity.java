@@ -359,7 +359,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView featureScroll = new HorizontalScrollView(this);
         featureScroll.setHorizontalScrollBarEnabled(false);
-        featureScroll.setFillViewport(true);
+        featureScroll.setFillViewport(false);
         featureScroll.setBackgroundColor(isHome ? Color.rgb(8, 18, 38) : Color.rgb(248, 250, 255));
 
         LinearLayout featureRow = new LinearLayout(this);
@@ -372,7 +372,18 @@ public class MainActivity extends Activity {
             {"ic_match_gold", "कुंडली मिलान"},
             {"ic_rashifal_gold", "राशिफल"},
             {"ic_faladesh_gold", "फलादेश"},
-            {"ic_puja_gold", "पूजा बुकिंग"}
+            {"ic_puja_gold", "पूजा बुकिंग"},
+            {"ic_puja_upay_gold", "पूजा एवं उपाय"},
+            {"ic_partnership_gold", "बिजनेस पार्टनरशिप"},
+            {"ic_health_gold", "स्वास्थ्य"},
+            {"ic_progress_gold", "प्रगति एवं सफलता"},
+            {"ic_legal_gold", "कानूनी सलाह"},
+            {"ic_muhurat_gold", "शुभ मुहूर्त"},
+            {"ic_pandit_gold", "पंडित सेवा"},
+            {"ic_jyotish_gold", "ज्योतिष परामर्श"},
+            {"ic_fitness_gold", "फिटनेस एवं स्वास्थ्य"},
+            {"ic_career_gold", "करियर एवं व्यवसाय"},
+            {"ic_favorites_gold", "पसंदीदा सेवाएँ"}
         };
 
         int[] featureColors = {
@@ -403,7 +414,7 @@ public class MainActivity extends Activity {
                 symbol.setGravity(Gravity.CENTER);
                 GradientDrawable circle = new GradientDrawable();
                 circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(featureColors[i]);
+                circle.setColor(featureColors[i % featureColors.length]);
                 symbol.setBackground(circle);
                 item.addView(symbol, new LinearLayout.LayoutParams(dp(56), dp(56)));
             }
@@ -416,7 +427,7 @@ public class MainActivity extends Activity {
             item.addView(label, new LinearLayout.LayoutParams(-1, dp(34)));
 
             LinearLayout.LayoutParams itemParams = isHome
-                    ? new LinearLayout.LayoutParams(0, -2, 1f)
+                    ? new LinearLayout.LayoutParams(dp(86), -2)
                     : new LinearLayout.LayoutParams(-2, -2);
             featureRow.addView(item, itemParams);
 
@@ -438,7 +449,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        featureScroll.addView(featureRow, new HorizontalScrollView.LayoutParams(-1, -2));
+        featureScroll.addView(featureRow, new HorizontalScrollView.LayoutParams(-2, -2));
         root.addView(featureScroll, new LinearLayout.LayoutParams(-1, -2));
 
 
