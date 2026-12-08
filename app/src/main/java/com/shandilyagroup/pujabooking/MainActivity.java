@@ -359,6 +359,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView featureScroll = new HorizontalScrollView(this);
         featureScroll.setHorizontalScrollBarEnabled(false);
+        featureScroll.setFillViewport(true);
         featureScroll.setBackgroundColor(isHome ? Color.rgb(8, 18, 38) : Color.rgb(248, 250, 255));
 
         LinearLayout featureRow = new LinearLayout(this);
@@ -367,11 +368,11 @@ public class MainActivity extends Activity {
         featureRow.setPadding(dp(7), dp(10), dp(7), dp(10));
 
         String[][] mainFeatures = {
-            {"🔮", "Kundli AI"},
-            {"💞", "कुंडली मिलान"},
-            {"🌟", "राशि"},
-            {"📜", "फलादेश"},
-            {"🙏", "पूजा बुकिंग"}
+            {"ic_kundli_gold", "कुंडली AI"},
+            {"ic_match_gold", "कुंडली मिलान"},
+            {"ic_rashifal_gold", "राशिफल"},
+            {"ic_faladesh_gold", "फलादेश"},
+            {"ic_puja_gold", "पूजा बुकिंग"}
         };
 
         int[] featureColors = {
@@ -388,26 +389,36 @@ public class MainActivity extends Activity {
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setPadding(dp(7), dp(2), dp(7), dp(2));
+            item.setPadding(dp(2), dp(3), dp(2), dp(3));
 
-            TextView symbol = txt(mainFeatures[i][0], 25,
-                    isHome ? gold : navy, true);
-            symbol.setGravity(Gravity.CENTER);
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(isHome ? Color.rgb(25, 39, 66) : featureColors[i]);
-            if (isHome) circle.setStroke(dp(1), gold);
-            symbol.setBackground(circle);
-            symbol.setGravity(Gravity.CENTER);
-            item.addView(symbol, new LinearLayout.LayoutParams(dp(56), dp(56)));
+            if (isHome) {
+                ImageView symbol = new ImageView(this);
+                int iconId = getResources().getIdentifier(
+                        mainFeatures[i][0], "drawable", getPackageName());
+                symbol.setImageResource(iconId);
+                symbol.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                item.addView(symbol, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            } else {
+                TextView symbol = txt("✦", 25, navy, true);
+                symbol.setGravity(Gravity.CENTER);
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(featureColors[i]);
+                symbol.setBackground(circle);
+                item.addView(symbol, new LinearLayout.LayoutParams(dp(56), dp(56)));
+            }
 
-            TextView label = txt(mainFeatures[i][1], 10, isHome ? Color.WHITE : navy, true);
+            TextView label = txt(mainFeatures[i][1], 10,
+                    isHome ? Color.WHITE : navy, true);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(2);
             label.setPadding(0, dp(6), 0, 0);
-            item.addView(label, new LinearLayout.LayoutParams(dp(76), dp(34)));
+            item.addView(label, new LinearLayout.LayoutParams(-1, dp(34)));
 
-            featureRow.addView(item, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams itemParams = isHome
+                    ? new LinearLayout.LayoutParams(0, -2, 1f)
+                    : new LinearLayout.LayoutParams(-2, -2);
+            featureRow.addView(item, itemParams);
 
             item.setOnClickListener(v -> {
                 if (featureIndex == 0) {
@@ -427,7 +438,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        featureScroll.addView(featureRow);
+        featureScroll.addView(featureRow, new HorizontalScrollView.LayoutParams(-1, -2));
         root.addView(featureScroll, new LinearLayout.LayoutParams(-1, -2));
 
 
