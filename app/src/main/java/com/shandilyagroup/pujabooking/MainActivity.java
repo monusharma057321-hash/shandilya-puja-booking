@@ -462,54 +462,70 @@ public class MainActivity extends Activity {
 
     private void showAppMenu() {
         ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18), dp(12), dp(18), dp(18));
-        panel.setBackgroundColor(cream);
+        panel.setPadding(dp(16), dp(12), dp(16), dp(22));
+        panel.setBackgroundColor(Color.BLACK);
         sc.addView(panel);
 
+        FirebaseUser user = firebaseAuth == null ? null : firebaseAuth.getCurrentUser();
+
+        // Profile header
         LinearLayout profile = new LinearLayout(this);
-        profile.setOrientation(LinearLayout.VERTICAL);
-        profile.setGravity(Gravity.CENTER);
-        profile.setPadding(dp(12), dp(16), dp(12), dp(16));
-        profile.setBackground(bg(navy, 16));
+        profile.setOrientation(LinearLayout.HORIZONTAL);
+        profile.setGravity(Gravity.CENTER_VERTICAL);
+        profile.setPadding(dp(8), dp(18), dp(8), dp(18));
 
         ImageView photo = new ImageView(this);
         photo.setImageResource(android.R.drawable.ic_menu_myplaces);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        LinearLayout.LayoutParams photoParams = new LinearLayout.LayoutParams(dp(76), dp(76));
-        photoParams.bottomMargin = dp(8);
-        profile.addView(photo, photoParams);
+        GradientDrawable photoBg = new GradientDrawable();
+        photoBg.setShape(GradientDrawable.OVAL);
+        photoBg.setColor(Color.rgb(45, 55, 90));
+        photo.setBackground(photoBg);
+        photo.setClipToOutline(true);
+        profile.addView(photo, new LinearLayout.LayoutParams(dp(76), dp(76)));
 
-        TextView name = txt(tr("आपका प्रोफाइल", "Your Profile"), 18, Color.WHITE, true);
-        name.setGravity(Gravity.CENTER);
-        profile.addView(name);
+        LinearLayout profileInfo = new LinearLayout(this);
+        profileInfo.setOrientation(LinearLayout.VERTICAL);
+        profileInfo.setPadding(dp(14), 0, 0, 0);
 
-        TextView phone = txt("", 14, Color.WHITE, false);
-        phone.setGravity(Gravity.CENTER);
-        profile.addView(phone);
+        TextView name = txt(tr("आपका प्रोफाइल", "Your Profile"), 20, Color.WHITE, true);
+        TextView phone = txt("", 14, Color.LTGRAY, false);
+        TextView accountType = txt(tr("बेसिक", "Basic"), 13, gold, true);
+        profileInfo.addView(name);
+        profileInfo.addView(phone);
+        profileInfo.addView(accountType);
+        profile.addView(profileInfo, new LinearLayout.LayoutParams(0, -2, 1f));
         panel.addView(profile);
 
-        FirebaseUser user = firebaseAuth == null ? null : firebaseAuth.getCurrentUser();
+        View separator = new View(this);
+        separator.setBackgroundColor(Color.rgb(75, 75, 75));
+        panel.addView(separator, new LinearLayout.LayoutParams(-1, dp(1)));
+
         if (user != null && firestore != null) {
             phone.setText(user.getPhoneNumber() == null ? "" : user.getPhoneNumber());
             firestore.collection("users").document(user.getUid()).get()
                     .addOnSuccessListener(doc -> {
                         String role = doc.getString("role");
                         boolean pandit = "pandit".equals(role);
+                        accountType.setText(pandit
+                                ? tr("पंडित अकाउंट", "Pandit Account")
+                                : tr("बेसिक", "Basic"));
                         String collection = pandit ? "panditProfiles" : "customerProfiles";
                         firestore.collection(collection).document(user.getUid()).get()
-                                .addOnSuccessListener(p -> {
-                                    String n = p.getString("name");
-                                    name.setText(n == null || n.trim().isEmpty()
-                                            ? (pandit ? tr("पंडित प्रोफाइल", "Pandit Profile")
-                                                       : tr("ग्राहक प्रोफाइल", "Customer Profile")) : n);
-                                    String url = p.getString("photoUrl");
+                                .addOnSuccessListener(pr -> {
+                                    String n = pr.getString("name");
+                                    if (n != null && !n.trim().isEmpty()) name.setText(n);
+                                    String url = pr.getString("photoUrl");
                                     if (url != null && !url.isEmpty()) {
                                         com.google.firebase.storage.FirebaseStorage.getInstance()
                                                 .getReferenceFromUrl(url).getBytes(3 * 1024 * 1024)
                                                 .addOnSuccessListener(bytes -> {
-                                                    android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                                    android.graphics.Bitmap bm =
+                                                            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                                                     if (bm != null) photo.setImageBitmap(bm);
                                                 });
                                     }
@@ -517,38 +533,76 @@ public class MainActivity extends Activity {
                     });
         } else {
             phone.setText(tr("लॉगिन नहीं किया गया", "Not logged in"));
+            name.setText(tr("अतिथि उपयोगकर्ता", "Guest User"));
         }
+
+        String[] icons = {
+                "⇧", "☷", "♟", "◎", "⬆", "⊘", "✉", "★",
+                "♣", "▤", "▦", "⇩", "♧", "●", "▣"
+        };
 
         String[] labels = {
                 "अपनी कुण्डली अपलोड करें",
-                "आपकी पसंद तय करे",
-                "नोटिफीकेशन सेटिंग",
-                "भाषा बदले",
-                "प्लान अपग्रेड करे",
-                "विज्ञापन हटाए",
-                "सुझाव दे",
-                "ऐप को रेट करे",
+                "आपकी पसंद तय करें",
+                "नोटिफिकेशन सेटिंग",
+                "भाषा बदलें",
+                "प्लान अपग्रेड करें",
+                "विज्ञापन हटाएँ",
+                "सुझाव दें",
+                "ऐप को रेट करें",
                 "हमारे बारे में",
                 "ज्योतिषी पंजीकरण",
-                "अपनी कुंडली चुने",
+                "अपनी कुंडली चुनें",
                 "डाउनलोड",
-                "रेफर करे ओर कमाये",
+                "रेफर करें और कमाएँ",
                 "मेरा अकाउंट",
-                "सब्सक्रेशन मैनेज करे"
+                "सब्सक्रिप्शन मैनेज करें"
         };
 
         for (int i = 0; i < labels.length; i++) {
             final int item = i;
-            TextView entry = txt("›   " + labels[i], 16, navy, true);
-            entry.setPadding(dp(14), dp(13), dp(10), dp(13));
-            panel.addView(entry);
-            View line = new View(this);
-            line.setBackgroundColor(Color.rgb(225, 215, 195));
-            panel.addView(line, new LinearLayout.LayoutParams(-1, dp(1)));
-            entry.setOnClickListener(v -> {
-                if (item == 3) showLanguagePicker();
-                else if (item == 9) startPhoneLogin("पंडित");
-                else if (item == 13) {
+
+            if (i == 8) {
+                TextView premium = txt("★     " + tr("प्रीमियम प्लान देखें", "Explore Premium Plan") + "     ›",
+                        16, Color.BLACK, true);
+                premium.setGravity(Gravity.CENTER_VERTICAL);
+                premium.setPadding(dp(16), dp(18), dp(12), dp(18));
+                GradientDrawable premiumBg = new GradientDrawable(
+                        GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{Color.rgb(205, 163, 75), Color.rgb(255, 205, 35), Color.rgb(165, 112, 20)});
+                premiumBg.setCornerRadius(dp(5));
+                premium.setBackground(premiumBg);
+                LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+                pp.setMargins(-dp(16), dp(10), -dp(16), dp(10));
+                panel.addView(premium, pp);
+                premium.setOnClickListener(v ->
+                        Toast.makeText(this, tr("प्रीमियम प्लान जल्द उपलब्ध होगा।",
+                                "Premium plan coming soon."), Toast.LENGTH_SHORT).show());
+            }
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(4), dp(13), dp(4), dp(13));
+            row.setBackgroundColor(Color.BLACK);
+
+            TextView icon = txt(icons[i], 23, Color.WHITE, true);
+            icon.setGravity(Gravity.CENTER);
+            row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(34)));
+
+            TextView entry = txt(labels[i], 16, Color.WHITE, true);
+            entry.setGravity(Gravity.CENTER_VERTICAL);
+            entry.setPadding(dp(12), 0, dp(4), 0);
+            row.addView(entry, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            panel.addView(row);
+
+            row.setOnClickListener(v -> {
+                if (item == 3) {
+                    showLanguagePicker();
+                } else if (item == 9) {
+                    startPhoneLogin("पंडित");
+                } else if (item == 13) {
                     if (user == null) startPhoneLogin("ग्राहक");
                     else firestore.collection("users").document(user.getUid()).get()
                             .addOnSuccessListener(d -> {
@@ -557,19 +611,33 @@ public class MainActivity extends Activity {
                             });
                 } else if (item == 8) {
                     new AlertDialog.Builder(this).setTitle("Shandilya Group")
-                            .setMessage(tr("पूजा बुकिंग एवं पंडित सेवा", "Puja Booking and Pandit Services"))
+                            .setMessage(tr("पूजा बुकिंग एवं पंडित सेवा",
+                                    "Puja Booking and Pandit Services"))
                             .setPositiveButton("OK", null).show();
                 } else {
-                    Toast.makeText(this, tr("यह सुविधा जल्द उपलब्ध होगी।", "This feature will be available soon."), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,
+                            tr("यह सुविधा जल्द उपलब्ध होगी।",
+                                    "This feature will be available soon."),
+                            Toast.LENGTH_SHORT).show();
                 }
             });
         }
 
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(sc)
                 .setNegativeButton(tr("बंद करें", "Close"), null)
-                .show();
+                .create();
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.black);
+            dialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.88),
+                    -1);
+            dialog.getWindow().setGravity(Gravity.START);
+        }
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(gold);
     }
+
     private View createKundliLogo(int size) {
         FrameLayout emblem = new FrameLayout(this);
         GradientDrawable outer = new GradientDrawable();
