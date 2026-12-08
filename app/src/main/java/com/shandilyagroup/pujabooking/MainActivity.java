@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private final int cream = Color.rgb(250, 247, 239);
     private final String bookingPhone = "917357299479";
     private LinearLayout layout;
+    private boolean darkHomeMode = false;
     private String appLanguage = "hi";
     private String selectedPuja = "";
     private String selectedDate = "";
@@ -234,9 +235,14 @@ public class MainActivity extends Activity {
     }
 
     private void setup() {
+        setup(false);
+    }
+
+    private void setup(boolean isHome) {
+        darkHomeMode = isHome;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(cream);
+        root.setBackgroundColor(isHome ? Color.rgb(5, 12, 29) : cream);
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             v.setPadding(v.getPaddingLeft(), insets.getSystemWindowInsetTop(),
@@ -248,7 +254,7 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(6), dp(5), dp(6), dp(5));
-        top.setBackground(bg(Color.rgb(7, 27, 73), 0));
+        top.setBackground(bg(isHome ? Color.rgb(5, 12, 29) : Color.rgb(7, 27, 73), 0));
 
         TextView menuButton = txt("☰", 27, Color.WHITE, true);
         menuButton.setGravity(Gravity.CENTER);
@@ -287,7 +293,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.setBackgroundColor(Color.WHITE);
+        tabScroll.setBackgroundColor(isHome ? Color.rgb(10, 22, 46) : Color.WHITE);
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
@@ -299,10 +305,10 @@ public class MainActivity extends Activity {
 
         for (int i = 0; i < tabNames.length; i++) {
             final int tabIndex = i;
-            TextView tab = txt(tabNames[i], 13, navy, true);
+            TextView tab = txt(tabNames[i], 13, isHome ? gold : navy, true);
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(15), dp(10), dp(15), dp(10));
-            tab.setBackground(bg(Color.rgb(238, 243, 255), 18));
+            tab.setBackground(bg(isHome ? Color.rgb(25, 39, 66) : Color.rgb(238, 243, 255), 18));
 
             LinearLayout.LayoutParams tabParams =
                     new LinearLayout.LayoutParams(-2, -2);
@@ -328,7 +334,7 @@ public class MainActivity extends Activity {
 
         HorizontalScrollView featureScroll = new HorizontalScrollView(this);
         featureScroll.setHorizontalScrollBarEnabled(false);
-        featureScroll.setBackgroundColor(Color.rgb(248, 250, 255));
+        featureScroll.setBackgroundColor(isHome ? Color.rgb(8, 18, 38) : Color.rgb(248, 250, 255));
 
         LinearLayout featureRow = new LinearLayout(this);
         featureRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -359,16 +365,18 @@ public class MainActivity extends Activity {
             item.setGravity(Gravity.CENTER);
             item.setPadding(dp(7), dp(2), dp(7), dp(2));
 
-            TextView symbol = txt(mainFeatures[i][0], 25, navy, true);
+            TextView symbol = txt(mainFeatures[i][0], 25,
+                    isHome ? gold : navy, true);
             symbol.setGravity(Gravity.CENTER);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(featureColors[i]);
+            circle.setColor(isHome ? Color.rgb(25, 39, 66) : featureColors[i]);
+            if (isHome) circle.setStroke(dp(1), gold);
             symbol.setBackground(circle);
             symbol.setGravity(Gravity.CENTER);
             item.addView(symbol, new LinearLayout.LayoutParams(dp(56), dp(56)));
 
-            TextView label = txt(mainFeatures[i][1], 10, navy, true);
+            TextView label = txt(mainFeatures[i][1], 10, isHome ? Color.WHITE : navy, true);
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(2);
             label.setPadding(0, dp(6), 0, 0);
@@ -402,14 +410,14 @@ public class MainActivity extends Activity {
         layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(16, 16, 16, 20);
-        layout.setBackgroundColor(cream);
+        layout.setBackgroundColor(isHome ? Color.rgb(5, 12, 29) : cream);
         scroll.addView(layout, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(Color.rgb(7, 27, 73));
+        nav.setBackgroundColor(isHome ? Color.rgb(5, 12, 29) : Color.rgb(7, 27, 73));
         nav.setPadding(0, dp(6), 0, dp(20));
         String[][] items = isEnglish()
                 ? new String[][]{{"⌂", "Home"}, {"▣", "My Bookings"}, {"●", "Profile"}}
@@ -422,7 +430,7 @@ public class MainActivity extends Activity {
             tab.setPadding(dp(8), dp(6), dp(8), dp(6));
             TextView symbol = txt(items[i][0], 21, gold, true);
             symbol.setGravity(Gravity.CENTER);
-            TextView label = txt(items[i][1], 11, Color.WHITE, true);
+            TextView label = txt(items[i][1], 11, isHome ? gold : Color.WHITE, true);
             label.setGravity(Gravity.CENTER);
             tab.addView(symbol);
             tab.addView(label);
@@ -621,7 +629,7 @@ public class MainActivity extends Activity {
     }
 
     private void heading(String s) {
-        TextView t = txt(s, 20, navy, true);
+        TextView t = txt(s, 20, darkHomeMode ? gold : navy, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, 15, 0, 10);
         layout.addView(t);
@@ -705,7 +713,7 @@ public class MainActivity extends Activity {
     }
 
     private void home() {
-        setup();
+        setup(true);
         // SHANDILYA ASTROLOGY DASHBOARD
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
@@ -773,10 +781,10 @@ public class MainActivity extends Activity {
         LinearLayout dailyRow = new LinearLayout(this);
         dailyRow.setOrientation(LinearLayout.HORIZONTAL);
         for (String[] item : daily) {
-            TextView chip = txt(item[0] + "\n" + item[1], 12, navy, true);
+            TextView chip = txt(item[0] + "\n" + item[1], 12, gold, true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(5), dp(12), dp(5), dp(12));
-            chip.setBackground(bg(Color.WHITE, 13));
+            chip.setBackground(bg(Color.rgb(16, 30, 55), 13));
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
             cp.setMargins(dp(3), dp(3), dp(3), dp(3));
             dailyRow.addView(chip, cp);
@@ -815,19 +823,19 @@ public class MainActivity extends Activity {
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setGravity(Gravity.CENTER);
                 card.setPadding(dp(10), dp(15), dp(10), dp(15));
-                card.setBackground(bg(Color.WHITE, 15));
+                card.setBackground(bg(Color.rgb(16, 30, 55), 15));
                 card.setElevation(dp(2));
 
                 TextView symbol = txt(features[j][0], 27, gold, true);
                 symbol.setGravity(Gravity.CENTER);
                 card.addView(symbol);
 
-                TextView title = txt(featureName, 15, navy, true);
+                TextView title = txt(featureName, 15, gold, true);
                 title.setGravity(Gravity.CENTER);
                 title.setPadding(0, dp(7), 0, dp(4));
                 card.addView(title);
 
-                TextView detail = txt(featureInfo, 11, Color.DKGRAY, false);
+                TextView detail = txt(featureInfo, 11, Color.rgb(225, 225, 225), false);
                 detail.setGravity(Gravity.CENTER);
                 card.addView(detail);
 
@@ -859,7 +867,8 @@ public class MainActivity extends Activity {
                 "\n\n☎  Call       💬  Chat",
                 15, navy, true);
         consult.setPadding(dp(16), dp(18), dp(16), dp(18));
-        consult.setBackground(bg(Color.WHITE, 16));
+        consult.setTextColor(Color.WHITE);
+        consult.setBackground(bg(Color.rgb(16, 30, 55), 16));
         layout.addView(consult);
         consult.setOnClickListener(v ->
                 new AlertDialog.Builder(this)
@@ -884,10 +893,10 @@ public class MainActivity extends Activity {
             for (int j = i; j < Math.min(i + 2, reports.length); j++) {
                 final String reportName = reports[j][1];
                 TextView report = txt(reports[j][0] + "  " + reportName + "  ›",
-                        13, navy, true);
+                        13, gold, true);
                 report.setGravity(Gravity.CENTER_VERTICAL);
                 report.setPadding(dp(12), dp(16), dp(8), dp(16));
-                report.setBackground(bg(Color.WHITE, 13));
+                report.setBackground(bg(Color.rgb(16, 30, 55), 13));
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1f);
                 rp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 reportRow.addView(report, rp);
@@ -910,9 +919,9 @@ public class MainActivity extends Activity {
         };
         for (String[] item : knowledge) {
             TextView row = txt(item[0] + "     " + item[1] + "     ›",
-                    15, navy, true);
+                    15, gold, true);
             row.setPadding(dp(16), dp(16), dp(16), dp(16));
-            row.setBackground(bg(Color.WHITE, 13));
+            row.setBackground(bg(Color.rgb(16, 30, 55), 13));
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
             rp.setMargins(0, dp(4), 0, dp(4));
             layout.addView(row, rp);
