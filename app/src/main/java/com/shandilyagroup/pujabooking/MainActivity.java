@@ -866,7 +866,20 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(2), dp(5), dp(2), dp(12));
 
-        for (String name : names) {
+        int[] productImages = {
+                R.drawable.product_gemstones,
+                R.drawable.product_bracelet,
+                R.drawable.product_rudraksha,
+                R.drawable.product_puja,
+                R.drawable.product_jadiya,
+                R.drawable.product_yantra,
+                R.drawable.product_mala,
+                R.drawable.product_idols,
+                R.drawable.product_kundli
+        };
+
+        for (int i = 0; i < names.length; i++) {
+            String name = names[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
@@ -884,14 +897,31 @@ public class MainActivity extends Activity {
                 item.addView(label, new LinearLayout.LayoutParams(dp(220), dp(55)));
                 row.addView(item, new LinearLayout.LayoutParams(dp(230), -2));
             } else {
-                TextView image = txt("✧", 36, gold, true);
-                image.setGravity(Gravity.CENTER);
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(Color.rgb(35, 35, 35));
-                circle.setStroke(dp(2), gold);
-                image.setBackground(circle);
-                item.addView(image, new LinearLayout.LayoutParams(dp(112), dp(112)));
+                FrameLayout photoFrame = new FrameLayout(this);
+
+                GradientDrawable border = new GradientDrawable();
+                border.setShape(GradientDrawable.OVAL);
+                border.setColor(Color.rgb(35, 35, 35));
+                border.setStroke(dp(2), gold);
+                photoFrame.setBackground(border);
+
+                ImageView image = new ImageView(this);
+                image.setImageResource(productImages[i % productImages.length]);
+                image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+                GradientDrawable clip = new GradientDrawable();
+                clip.setShape(GradientDrawable.OVAL);
+                clip.setColor(Color.WHITE);
+                image.setBackground(clip);
+                image.setClipToOutline(true);
+
+                FrameLayout.LayoutParams photoParams =
+                        new FrameLayout.LayoutParams(
+                                dp(106), dp(106), Gravity.CENTER);
+                photoFrame.addView(image, photoParams);
+
+                item.addView(photoFrame,
+                        new LinearLayout.LayoutParams(dp(112), dp(112)));
 
                 TextView label = txt(name, 15, Color.WHITE, true);
                 label.setGravity(Gravity.CENTER);
@@ -1092,9 +1122,9 @@ public class MainActivity extends Activity {
                 true);
 
         addHomeShowcase(tr("उत्पाद", "Products"),
-                new String[]{"रत्न", "रुद्राक्ष माला", "रुद्राक्ष",
-                        "यंत्र", "पूजा सामग्री", "स्फटिक माला",
-                        "रत्न ब्रेसलेट", "देवी-देवता मूर्ति", "धार्मिक पुस्तकें"},
+                new String[]{"रत्न", "ब्रेसलेट", "रुद्राक्ष",
+                        "पूजा सामग्री", "जड़िया", "यंत्र",
+                        "माला", "देवी देवता मूर्ति", "कुंडली"},
                 false);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
