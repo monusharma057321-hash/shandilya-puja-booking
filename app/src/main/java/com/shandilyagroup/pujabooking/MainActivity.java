@@ -846,7 +846,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private void addHomeShowcase(String titleText, String[] names, boolean articleCards) {
+    private void addHomeShowcase(String titleText, String[] names, boolean articleCards, boolean productCards) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -896,7 +896,7 @@ public class MainActivity extends Activity {
                 label.setGravity(Gravity.CENTER);
                 item.addView(label, new LinearLayout.LayoutParams(dp(220), dp(55)));
                 row.addView(item, new LinearLayout.LayoutParams(dp(230), -2));
-            } else {
+            } else if (productCards) {
                 FrameLayout photoFrame = new FrameLayout(this);
 
                 GradientDrawable border = new GradientDrawable();
@@ -922,6 +922,21 @@ public class MainActivity extends Activity {
 
                 item.addView(photoFrame,
                         new LinearLayout.LayoutParams(dp(112), dp(112)));
+
+                TextView label = txt(name, 15, Color.WHITE, true);
+                label.setGravity(Gravity.CENTER);
+                label.setMaxLines(2);
+                item.addView(label, new LinearLayout.LayoutParams(dp(120), dp(48)));
+                row.addView(item, new LinearLayout.LayoutParams(dp(128), -2));
+            } else {
+                TextView image = txt("✧", 36, gold, true);
+                image.setGravity(Gravity.CENTER);
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(Color.rgb(35, 35, 35));
+                circle.setStroke(dp(2), gold);
+                image.setBackground(circle);
+                item.addView(image, new LinearLayout.LayoutParams(dp(112), dp(112)));
 
                 TextView label = txt(name, 15, Color.WHITE, true);
                 label.setGravity(Gravity.CENTER);
@@ -1114,18 +1129,18 @@ public class MainActivity extends Activity {
                 new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली 2027",
                         "विवाह रिपोर्ट", "करियर रिपोर्ट", "धन रिपोर्ट", "स्वास्थ्य रिपोर्ट",
                         "ग्रह दोष रिपोर्ट", "भाग्य रिपोर्ट"},
-                false);
+                false, false);
 
         addHomeShowcase(tr("शीर्ष 10 लेख", "Top 10 Articles"),
                 new String[]{"लेख 1", "लेख 2", "लेख 3", "लेख 4", "लेख 5",
                         "लेख 6", "लेख 7", "लेख 8", "लेख 9", "लेख 10"},
-                true);
+                true, false);
 
         addHomeShowcase(tr("उत्पाद", "Products"),
                 new String[]{"रत्न", "ब्रेसलेट", "रुद्राक्ष",
                         "पूजा सामग्री", "जड़िया", "यंत्र",
                         "माला", "देवी देवता मूर्ति", "कुंडली"},
-                false);
+                false, true);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
