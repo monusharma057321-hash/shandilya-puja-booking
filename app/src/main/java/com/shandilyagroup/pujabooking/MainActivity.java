@@ -871,7 +871,7 @@ public class MainActivity extends Activity {
                 R.drawable.product_bracelet,
                 R.drawable.product_rudraksha,
                 R.drawable.product_puja,
-                R.drawable.product_jadiya,
+                R.drawable.product_herbs,
                 R.drawable.product_yantra,
                 R.drawable.product_mala,
                 R.drawable.product_idols,
@@ -1138,7 +1138,7 @@ public class MainActivity extends Activity {
 
         addHomeShowcase(tr("उत्पाद", "Products"),
                 new String[]{"रत्न", "ब्रेसलेट", "रुद्राक्ष",
-                        "पूजा सामग्री", "जड़िया", "यंत्र",
+                        "पूजा सामग्री", "जड़ी-बूटी", "यंत्र",
                         "माला", "देवी देवता मूर्ति", "कुंडली"},
                 false, true);
 
