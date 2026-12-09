@@ -826,33 +826,22 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(2), dp(5), dp(2), dp(12));
 
-        for (String iconText : icons) {
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setGravity(Gravity.CENTER);
-            card.setPadding(dp(5), dp(5), dp(5), dp(5));
-
-            TextView avatar = txt(iconText, 35, gold, true);
-            avatar.setGravity(Gravity.CENTER);
+        for (int i = 0; i < 20; i++) {
+            TextView emptyCircle = txt("", 1, gold, false);
             GradientDrawable circle = new GradientDrawable();
             circle.setShape(GradientDrawable.OVAL);
             circle.setColor(Color.rgb(35, 35, 35));
             circle.setStroke(dp(2), gold);
-            avatar.setBackground(circle);
-            card.addView(avatar, new LinearLayout.LayoutParams(dp(92), dp(92)));
+            emptyCircle.setBackground(circle);
 
-            TextView name = txt(tr("प्रोफाइल जल्द उपलब्ध", "Profile coming soon"),
-                    11, Color.WHITE, true);
-            name.setGravity(Gravity.CENTER);
-            name.setMaxLines(2);
-            card.addView(name, new LinearLayout.LayoutParams(dp(105), dp(38)));
-
-            row.addView(card, new LinearLayout.LayoutParams(dp(112), -2));
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(dp(92), dp(92));
+            params.setMargins(dp(10), dp(5), dp(10), dp(5));
+            row.addView(emptyCircle, params);
         }
 
         scroll.addView(row);
         layout.addView(scroll);
-
         arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(220), 0));
     }
 
@@ -1024,11 +1013,11 @@ public class MainActivity extends Activity {
 
 
         addConsultationSlider(tr("AI ज्योतिषी", "AI Astrologers"),
-                new String[]{"🔮", "✨", "🌟", "🪐"});
+                new String[20]);
         addConsultationSlider(tr("कॉल और चैट", "Call & Chat"),
-                new String[]{"☎️", "💬", "🔮", "🙏"});
+                new String[20]);
         addConsultationSlider(tr("लाइव", "Live"),
-                new String[]{"🔴", "📹", "🕉️", "✨"});
+                new String[20]);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
