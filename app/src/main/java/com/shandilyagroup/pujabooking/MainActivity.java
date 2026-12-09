@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -43,6 +45,8 @@ public class MainActivity extends Activity {
     private final String bookingPhone = "917357299479";
     private LinearLayout layout;
     private boolean darkHomeMode = false;
+    private final Handler headerHandler = new Handler(Looper.getMainLooper());
+    private Runnable headerTextRunnable;
     private String appLanguage = "hi";
     private String selectedPuja = "";
     private String selectedDate = "";
@@ -254,7 +258,7 @@ public class MainActivity extends Activity {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(5), dp(8), dp(5));
-        top.setMinimumHeight(dp(66));
+        top.setMinimumHeight(dp(88));
         top.setBackground(bg(isHome ? Color.rgb(5, 12, 29) : Color.rgb(7, 27, 73), 0));
 
         TextView menuButton = txt("☰", 30, gold, true);
@@ -262,11 +266,44 @@ public class MainActivity extends Activity {
         menuButton.setOnClickListener(v -> showAppMenu());
         top.addView(menuButton, new LinearLayout.LayoutParams(dp(48), dp(52)));
 
-        TextView brand = txt("SHANDILYA GROUP", 18, gold, true);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brandBox = new LinearLayout(this);
+        brandBox.setOrientation(LinearLayout.VERTICAL);
+        brandBox.setGravity(Gravity.CENTER);
+        brandBox.setPadding(dp(5), dp(5), dp(5), dp(5));
+
+        TextView brand = txt("✦ SHANDILYA GROUP ✦", 18, gold, true);
+        brand.setGravity(Gravity.CENTER);
         brand.setSingleLine(true);
-        brand.setPadding(dp(8), 0, dp(4), 0);
-        top.addView(brand, new LinearLayout.LayoutParams(0, -1, 1f));
+        brandBox.addView(brand, new LinearLayout.LayoutParams(-1, dp(30)));
+
+        TextView rotatingTagline = txt("पूजा बुकिंग एवं पंडित सेवा", 11, Color.WHITE, true);
+        rotatingTagline.setGravity(Gravity.CENTER);
+        rotatingTagline.setSingleLine(true);
+        brandBox.addView(rotatingTagline, new LinearLayout.LayoutParams(-1, dp(24)));
+
+        String[] headerMessages = {
+                "पूजा बुकिंग एवं पंडित सेवा",
+                "जन्म कुंडली एवं ज्योतिष परामर्श",
+                "कुंडली मिलान एवं गुण मिलान",
+                "शुभ मुहूर्त एवं पूजा उपाय",
+                "अनुभवी पंडित जी की सेवा"
+        };
+        headerHandler.removeCallbacksAndMessages(null);
+        headerTextRunnable = new Runnable() {
+            int messageIndex = 0;
+            @Override public void run() {
+                messageIndex = (messageIndex + 1) % headerMessages.length;
+                rotatingTagline.animate().alpha(0f).setDuration(180)
+                        .withEndAction(() -> {
+                            rotatingTagline.setText(headerMessages[messageIndex]);
+                            rotatingTagline.animate().alpha(1f).setDuration(250).start();
+                        }).start();
+                headerHandler.postDelayed(this, 2500);
+            }
+        };
+        headerHandler.postDelayed(headerTextRunnable, 2500);
+
+        top.addView(brandBox, new LinearLayout.LayoutParams(0, -1, 1f));
 
         FrameLayout walletBox = new FrameLayout(this);
         android.widget.ImageView walletIcon = new android.widget.ImageView(this);
@@ -314,7 +351,7 @@ public class MainActivity extends Activity {
                         .setPositiveButton("OK", null).show());
         top.addView(search, new LinearLayout.LayoutParams(dp(48), dp(52)));
 
-        root.addView(top, new LinearLayout.LayoutParams(-1, dp(66)));
+        root.addView(top, new LinearLayout.LayoutParams(-1, dp(88)));
 
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
@@ -3712,6 +3749,12 @@ public class MainActivity extends Activity {
             Toast.makeText(this, tr("फोटो चुन ली गई है। सेव करने पर अपलोड होगी।", "Photo selected. It will upload when you save."),
                     Toast.LENGTH_SHORT).show();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        headerHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     @Override
