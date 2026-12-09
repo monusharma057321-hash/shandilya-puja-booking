@@ -912,45 +912,64 @@ public class MainActivity extends Activity {
         });
 
         heading(tr("ज्योतिष की विशेष सुविधाएँ", "Astrology Shortcuts"));
+
         String[][] shortcuts = {
-            {"🕉️", "शुभ मुहूर्त"}, {"💼", "व्यवसाय"},
-            {"❤️", "स्वास्थ्य"}, {"📈", "शेयर बाजार"},
-            {"💍", "विवाह"}, {"⚖️", "कानूनी"},
-            {"🌟", "करियर"}, {"🙏", "पूजा उपाय"}
+            {"🕉️", "शुभ मुहूर्त"},
+            {"💼", "व्यवसाय"},
+            {"❤️", "स्वास्थ्य"},
+            {"📈", "शेयर बाजार"},
+            {"⚖️", "कानूनी सलाह"},
+            {"🌟", "आज का राशिफल"},
+            {"🧠", "मानसिक स्वास्थ्य"},
+            {"👨‍⚕️", "परामर्शदाता"},
+            {"⚖️", "वजन घटाना"},
+            {"🏢", "कार्य क्षेत्र"},
+            {"💗", "प्रेम"}
         };
-        for (int i = 0; i < shortcuts.length; i += 4) {
-            LinearLayout shortcutRow = new LinearLayout(this);
-            shortcutRow.setOrientation(LinearLayout.HORIZONTAL);
-            for (int j = i; j < Math.min(i + 4, shortcuts.length); j++) {
-                final String shortcutName = shortcuts[j][1];
-                LinearLayout item = new LinearLayout(this);
-                item.setOrientation(LinearLayout.VERTICAL);
-                item.setGravity(Gravity.CENTER);
-                item.setPadding(dp(2), dp(5), dp(2), dp(5));
 
-                TextView icon = txt(shortcuts[j][0], 23, gold, true);
-                icon.setGravity(Gravity.CENTER);
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(Color.rgb(22, 35, 59));
-                circle.setStroke(dp(1), gold);
-                icon.setBackground(circle);
-                item.addView(icon, new LinearLayout.LayoutParams(dp(52), dp(52)));
+        HorizontalScrollView shortcutScroll = new HorizontalScrollView(this);
+        shortcutScroll.setHorizontalScrollBarEnabled(false);
+        shortcutScroll.setFillViewport(false);
 
-                TextView name = txt(shortcutName, 10, Color.WHITE, true);
-                name.setGravity(Gravity.CENTER);
-                name.setMaxLines(2);
-                item.addView(name, new LinearLayout.LayoutParams(-1, dp(34)));
+        LinearLayout shortcutRow = new LinearLayout(this);
+        shortcutRow.setOrientation(LinearLayout.HORIZONTAL);
+        shortcutRow.setPadding(dp(4), dp(5), dp(4), dp(8));
 
-                shortcutRow.addView(item, new LinearLayout.LayoutParams(0, -2, 1f));
-                item.setOnClickListener(v ->
-                    new AlertDialog.Builder(this).setTitle(shortcutName)
-                        .setMessage(tr("यह सुविधा अगले चरण में जोड़ी जाएगी।",
-                                       "This feature will be added in the next step."))
-                        .setPositiveButton("OK", null).show());
-            }
-            layout.addView(shortcutRow);
+        for (int i = 0; i < shortcuts.length; i++) {
+            final String shortcutName = shortcuts[i][1];
+
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(dp(4), dp(5), dp(4), dp(5));
+
+            TextView icon = txt(shortcuts[i][0], 23, gold, true);
+            icon.setGravity(Gravity.CENTER);
+
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(Color.rgb(22, 35, 59));
+            circle.setStroke(dp(1), gold);
+            icon.setBackground(circle);
+            item.addView(icon, new LinearLayout.LayoutParams(dp(54), dp(54)));
+
+            TextView name = txt(shortcutName, 10, Color.WHITE, true);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            item.addView(name, new LinearLayout.LayoutParams(dp(76), dp(36)));
+
+            shortcutRow.addView(item, new LinearLayout.LayoutParams(dp(84), -2));
+
+            item.setOnClickListener(v ->
+                new AlertDialog.Builder(this)
+                    .setTitle(shortcutName)
+                    .setMessage(tr("यह सुविधा अगले चरण में जोड़ी जाएगी।",
+                                   "This feature will be added in the next step."))
+                    .setPositiveButton("OK", null).show());
         }
+
+        shortcutScroll.addView(shortcutRow);
+        layout.addView(shortcutScroll);
 
         homeHero();
 
