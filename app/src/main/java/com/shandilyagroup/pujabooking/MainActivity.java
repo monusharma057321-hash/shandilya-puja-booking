@@ -1092,7 +1092,9 @@ public class MainActivity extends Activity {
                 true);
 
         addHomeShowcase(tr("उत्पाद", "Products"),
-                new String[]{"रत्न", "रुद्राक्ष माला", "रुद्राक्ष", "यंत्र", "पूजा सामग्री"},
+                new String[]{"रत्न", "रुद्राक्ष माला", "रुद्राक्ष",
+                        "यंत्र", "पूजा सामग्री", "स्फटिक माला",
+                        "रत्न ब्रेसलेट", "देवी-देवता मूर्ति", "धार्मिक पुस्तकें"},
                 false);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
