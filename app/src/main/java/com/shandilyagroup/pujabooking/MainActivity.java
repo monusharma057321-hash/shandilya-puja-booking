@@ -806,6 +806,56 @@ public class MainActivity extends Activity {
 
 
 
+    private void addConsultationSlider(String sectionTitle, String[] icons) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = txt(sectionTitle, 19, Color.WHITE, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView arrow = txt("❯", 20, gold, true);
+        arrow.setGravity(Gravity.CENTER);
+        header.addView(arrow, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        layout.addView(header);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(2), dp(5), dp(2), dp(12));
+
+        for (String iconText : icons) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(5), dp(5), dp(5), dp(5));
+
+            TextView avatar = txt(iconText, 35, gold, true);
+            avatar.setGravity(Gravity.CENTER);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(Color.rgb(35, 35, 35));
+            circle.setStroke(dp(2), gold);
+            avatar.setBackground(circle);
+            card.addView(avatar, new LinearLayout.LayoutParams(dp(92), dp(92)));
+
+            TextView name = txt(tr("प्रोफाइल जल्द उपलब्ध", "Profile coming soon"),
+                    11, Color.WHITE, true);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            card.addView(name, new LinearLayout.LayoutParams(dp(105), dp(38)));
+
+            row.addView(card, new LinearLayout.LayoutParams(dp(112), -2));
+        }
+
+        scroll.addView(row);
+        layout.addView(scroll);
+
+        arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(220), 0));
+    }
+
     private void homeHero() {
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
@@ -973,27 +1023,12 @@ public class MainActivity extends Activity {
 
         homeHero();
 
-        heading(tr("AI ज्योतिषी से परामर्श", "AI Astrologer Consultation"));
-        TextView aiConsult = txt(
-                tr("🔮  Shandilya AI ज्योतिष\nकुंडली और जीवन के सवालों पर मार्गदर्शन",
-                   "🔮  Shandilya AI Astrology\nGuidance for kundli and life's questions"),
-                15, Color.WHITE, true);
-        aiConsult.setGravity(Gravity.CENTER);
-        aiConsult.setPadding(dp(14), dp(18), dp(14), dp(18));
-        aiConsult.setBackground(bg(Color.rgb(16, 30, 55), 14));
-        layout.addView(aiConsult);
-        aiConsult.setOnClickListener(v ->
-                startActivity(new Intent(this, KundliActivity.class)));
-
-        heading(tr("कॉल और चैट परामर्श", "Call & Chat Consultation"));
-        TextView callChat = txt(
-                tr("☎  कॉल परामर्श       💬  चैट परामर्श\n\nज्योतिषी प्रोफाइल और लाइव परामर्श सुविधा अगले चरण में जोड़ी जाएगी।",
-                   "☎  Call Consultation       💬  Chat Consultation\n\nAstrologer profiles and live consultation will be added in the next step."),
-                14, Color.WHITE, true);
-        callChat.setGravity(Gravity.CENTER);
-        callChat.setPadding(dp(14), dp(18), dp(14), dp(18));
-        callChat.setBackground(bg(Color.rgb(16, 30, 55), 14));
-        layout.addView(callChat);
+        addConsultationSlider(tr("AI ज्योतिषी", "AI Astrologers"),
+                new String[]{"🔮", "✨", "🌟", "🪐"});
+        addConsultationSlider(tr("कॉल और चैट", "Call & Chat"),
+                new String[]{"☎️", "💬", "🔮", "🙏"});
+        addConsultationSlider(tr("लाइव", "Live"),
+                new String[]{"🔴", "📹", "🕉️", "✨"});
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
