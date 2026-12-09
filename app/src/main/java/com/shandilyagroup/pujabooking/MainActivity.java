@@ -1021,7 +1021,7 @@ public class MainActivity extends Activity {
         shortcutScroll.addView(shortcutRow);
         layout.addView(shortcutScroll);
 
-        homeHero();
+
 
         addConsultationSlider(tr("AI ज्योतिषी", "AI Astrologers"),
                 new String[]{"🔮", "✨", "🌟", "🪐"});
