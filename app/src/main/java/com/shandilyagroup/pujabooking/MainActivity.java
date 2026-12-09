@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
             Color.rgb(225, 244, 231)
         };
 
-        for (int i = 0; i < (isHome ? 4 : mainFeatures.length); i++) {
+        for (int i = 0; i < (isHome ? 5 : mainFeatures.length); i++) {
             final int featureIndex = i;
 
             LinearLayout item = new LinearLayout(this);
