@@ -845,6 +845,67 @@ public class MainActivity extends Activity {
         arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(220), 0));
     }
 
+
+    private void addHomeShowcase(String titleText, String[] names, boolean articleCards) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = txt(titleText, 20, Color.WHITE, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView arrow = txt("❯", 20, gold, true);
+        arrow.setGravity(Gravity.CENTER);
+        header.addView(arrow, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        layout.addView(header);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(2), dp(5), dp(2), dp(12));
+
+        for (String name : names) {
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setPadding(dp(5), dp(5), dp(5), dp(5));
+
+            if (articleCards) {
+                TextView image = txt("✦", 34, navy, true);
+                image.setGravity(Gravity.CENTER);
+                image.setBackground(bg(Color.rgb(250, 244, 225), 10));
+                item.addView(image, new LinearLayout.LayoutParams(dp(220), dp(125)));
+
+                TextView label = txt(name, 15, Color.WHITE, true);
+                label.setMaxLines(2);
+                label.setGravity(Gravity.CENTER);
+                item.addView(label, new LinearLayout.LayoutParams(dp(220), dp(55)));
+                row.addView(item, new LinearLayout.LayoutParams(dp(230), -2));
+            } else {
+                TextView image = txt("✧", 36, gold, true);
+                image.setGravity(Gravity.CENTER);
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(Color.rgb(35, 35, 35));
+                circle.setStroke(dp(2), gold);
+                image.setBackground(circle);
+                item.addView(image, new LinearLayout.LayoutParams(dp(112), dp(112)));
+
+                TextView label = txt(name, 15, Color.WHITE, true);
+                label.setGravity(Gravity.CENTER);
+                label.setMaxLines(2);
+                item.addView(label, new LinearLayout.LayoutParams(dp(120), dp(48)));
+                row.addView(item, new LinearLayout.LayoutParams(dp(128), -2));
+            }
+        }
+
+        scroll.addView(row);
+        layout.addView(scroll);
+        arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(220), 0));
+    }
+
     private void homeHero() {
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
@@ -1018,6 +1079,19 @@ public class MainActivity extends Activity {
                 new String[20]);
         addConsultationSlider(tr("लाइव", "Live"),
                 new String[20]);
+
+        addHomeShowcase(tr("रिपोर्ट्स", "Reports"),
+                new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली 2027"},
+                false);
+
+        addHomeShowcase(tr("शीर्ष 10 लेख", "Top 10 Articles"),
+                new String[]{"लेख 1", "लेख 2", "लेख 3", "लेख 4", "लेख 5",
+                        "लेख 6", "लेख 7", "लेख 8", "लेख 9", "लेख 10"},
+                true);
+
+        addHomeShowcase(tr("उत्पाद", "Products"),
+                new String[]{"रत्न", "रुद्राक्ष माला", "रुद्राक्ष", "यंत्र", "पूजा सामग्री"},
+                false);
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
