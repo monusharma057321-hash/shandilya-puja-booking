@@ -1081,7 +1081,9 @@ public class MainActivity extends Activity {
                 new String[20]);
 
         addHomeShowcase(tr("रिपोर्ट्स", "Reports"),
-                new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली 2027"},
+                new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली 2027",
+                        "विवाह रिपोर्ट", "करियर रिपोर्ट", "धन रिपोर्ट", "स्वास्थ्य रिपोर्ट",
+                        "ग्रह दोष रिपोर्ट", "भाग्य रिपोर्ट"},
                 false);
 
         addHomeShowcase(tr("शीर्ष 10 लेख", "Top 10 Articles"),
