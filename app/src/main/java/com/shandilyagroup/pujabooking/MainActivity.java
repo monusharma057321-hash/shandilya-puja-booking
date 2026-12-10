@@ -1051,6 +1051,90 @@ public class MainActivity extends Activity {
         arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(230), 0));
     }
 
+
+    private void addOtherSection() {
+        heading(tr("अन्य", "More"));
+
+        String[][] features = {
+                {"☀", "दैनिक पंचांग"},
+                {"☎", "ज्योतिषी से बात करें"},
+                {"📖", "बृहत कुंडली"},
+                {"▤", "दैनिक नोट्स"},
+                {"?", "प्रश्न पूछें"},
+                {"AI+", "कुंडली एआई+"},
+                {"३१", "अंक शास्त्र"},
+                {"PDF", "मुफ्त 50+ पृष्ठ"}
+        };
+
+        for (int start = 0; start < features.length; start += 4) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER);
+            row.setPadding(dp(2), dp(8), dp(2), dp(12));
+
+            for (int i = start; i < Math.min(start + 4, features.length); i++) {
+                final String featureName = features[i][1];
+
+                LinearLayout item = new LinearLayout(this);
+                item.setOrientation(LinearLayout.VERTICAL);
+                item.setGravity(Gravity.CENTER);
+                item.setPadding(dp(2), dp(3), dp(2), dp(3));
+
+                TextView symbol = txt(features[i][0],  30, Color.rgb(255, 190, 0), true);
+                symbol.setGravity(Gravity.CENTER);
+
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(Color.rgb(35, 35, 35));
+                symbol.setBackground(circle);
+
+                item.addView(symbol, new LinearLayout.LayoutParams(dp(88), dp(88)));
+
+                TextView label = txt(featureName, 13, Color.WHITE, true);
+                label.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                label.setMaxLines(2);
+                label.setPadding(0, dp(7), 0, 0);
+                item.addView(label, new LinearLayout.LayoutParams(-1, dp(46)));
+
+                row.addView(item, new LinearLayout.LayoutParams(0, -2, 1f));
+
+                item.setOnClickListener(v ->
+                        new AlertDialog.Builder(this)
+                                .setTitle(featureName)
+                                .setMessage(tr("यह सुविधा अगले चरण में जोड़ी जाएगी।",
+                                               "This feature will be added in a future update."))
+                                .setPositiveButton("OK", null).show());
+            }
+
+            layout.addView(row);
+        }
+
+        TextView share = txt(
+                tr("दोस्तों के साथ ऐप शेयर करें     ➜",
+                   "Share app with friends     ➜"),
+                20, Color.BLACK, true);
+        share.setGravity(Gravity.CENTER);
+        share.setPadding(dp(12), dp(18), dp(12), dp(18));
+        share.setBackground(bg(Color.rgb(255, 190, 0), 14));
+        LinearLayout.LayoutParams shareParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        shareParams.setMargins(dp(5), dp(18), dp(5), dp(28));
+        layout.addView(share, shareParams);
+
+        share.setOnClickListener(v -> {
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_TEXT,
+                    "Shandilya Group पूजा बुकिंग ऐप डाउनलोड करें।");
+            startActivity(Intent.createChooser(send,
+                    tr("ऐप शेयर करें", "Share app")));
+        });
+    }
+
+    private int 30 {
+        return 30;
+    }
+
     private void homeHero() {
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
@@ -1249,6 +1333,8 @@ public class MainActivity extends Activity {
         addVideoShowcase(tr("ज्योतिष सीखें", "Learn Astrology"),
                 new String[]{"कुंडली कैसे पढ़ें", "ग्रहों का परिचय",
                         "नक्षत्र ज्ञान", "योग और दोष"});
+
+        addOtherSection();
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
