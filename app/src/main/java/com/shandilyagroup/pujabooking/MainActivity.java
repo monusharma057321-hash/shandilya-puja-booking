@@ -1055,32 +1055,44 @@ public class MainActivity extends Activity {
     private void addOtherSection() {
         heading(tr("अन्य", "More"));
 
-        String[][] features = {
+        String[][] firstRow = {
                 {"☀", "दैनिक पंचांग"},
                 {"☎", "ज्योतिषी से बात करें"},
                 {"📖", "बृहत कुंडली"},
                 {"▤", "दैनिक नोट्स"},
+                {"", ""}, {"", ""}, {"", ""}, {"", ""}, {"", ""}
+        };
+
+        String[][] secondRow = {
                 {"?", "प्रश्न पूछें"},
                 {"AI+", "कुंडली एआई+"},
                 {"३१", "अंक शास्त्र"},
-                {"PDF", "मुफ्त 50+ पृष्ठ"}
+                {"PDF", "मुफ्त 50+ पृष्ठ"},
+                {"", ""}, {"", ""}, {"", ""}, {"", ""}
         };
 
-        for (int start = 0; start < features.length; start += 4) {
+        String[][][] rows = {firstRow, secondRow};
+
+        for (String[][] features : rows) {
+            HorizontalScrollView scroll = new HorizontalScrollView(this);
+            scroll.setHorizontalScrollBarEnabled(false);
+            scroll.setFillViewport(false);
+
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER);
+            row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(2), dp(8), dp(2), dp(12));
 
-            for (int i = start; i < Math.min(start + 4, features.length); i++) {
-                final String featureName = features[i][1];
+            for (String[] feature : features) {
+                final String featureName = feature[1];
 
                 LinearLayout item = new LinearLayout(this);
                 item.setOrientation(LinearLayout.VERTICAL);
                 item.setGravity(Gravity.CENTER);
                 item.setPadding(dp(2), dp(3), dp(2), dp(3));
 
-                TextView symbol = txt(features[i][0],  30, Color.rgb(255, 190, 0), true);
+                TextView symbol = txt(
+                        feature[0], 30, Color.rgb(255, 190, 0), true);
                 symbol.setGravity(Gravity.CENTER);
 
                 GradientDrawable circle = new GradientDrawable();
@@ -1088,25 +1100,33 @@ public class MainActivity extends Activity {
                 circle.setColor(Color.rgb(35, 35, 35));
                 symbol.setBackground(circle);
 
-                item.addView(symbol, new LinearLayout.LayoutParams(dp(88), dp(88)));
+                item.addView(symbol,
+                        new LinearLayout.LayoutParams(dp(88), dp(88)));
 
                 TextView label = txt(featureName, 13, Color.WHITE, true);
                 label.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
                 label.setMaxLines(2);
                 label.setPadding(0, dp(7), 0, 0);
-                item.addView(label, new LinearLayout.LayoutParams(-1, dp(46)));
+                item.addView(label,
+                        new LinearLayout.LayoutParams(-1, dp(46)));
 
-                row.addView(item, new LinearLayout.LayoutParams(0, -2, 1f));
+                row.addView(item,
+                        new LinearLayout.LayoutParams(dp(100), -2));
 
-                item.setOnClickListener(v ->
-                        new AlertDialog.Builder(this)
-                                .setTitle(featureName)
-                                .setMessage(tr("यह सुविधा अगले चरण में जोड़ी जाएगी।",
-                                               "This feature will be added in a future update."))
-                                .setPositiveButton("OK", null).show());
+                if (!featureName.isEmpty()) {
+                    item.setOnClickListener(v ->
+                            new AlertDialog.Builder(this)
+                                    .setTitle(featureName)
+                                    .setMessage(tr(
+                                            "यह सुविधा अगले चरण में जोड़ी जाएगी।",
+                                            "This feature will be added in a future update."))
+                                    .setPositiveButton("OK", null).show());
+                }
             }
 
-            layout.addView(row);
+            scroll.addView(row);
+            layout.addView(scroll,
+                    new LinearLayout.LayoutParams(-1, -2));
         }
 
         TextView share = txt(
@@ -1116,6 +1136,7 @@ public class MainActivity extends Activity {
         share.setGravity(Gravity.CENTER);
         share.setPadding(dp(12), dp(18), dp(12), dp(18));
         share.setBackground(bg(Color.rgb(255, 190, 0), 14));
+
         LinearLayout.LayoutParams shareParams =
                 new LinearLayout.LayoutParams(-1, -2);
         shareParams.setMargins(dp(5), dp(18), dp(5), dp(28));
