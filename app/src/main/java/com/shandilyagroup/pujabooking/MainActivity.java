@@ -878,6 +878,19 @@ public class MainActivity extends Activity {
                 R.drawable.product_kundli
         };
 
+        int[] reportImages = {
+                R.drawable.report_brihat_kundli,
+                R.drawable.report_raj_yog,
+                R.drawable.report_varsh_patrika,
+                R.drawable.report_varshik_kundli,
+                R.drawable.report_shani,
+                R.drawable.report_shishu_kundli,
+                R.drawable.report_career_professional,
+                R.drawable.report_shrimad_bhagwat_geeta,
+                R.drawable.report_ramayan,
+                R.drawable.report_love_romance
+        };
+
         for (int i = 0; i < names.length; i++) {
             String name = names[i];
             LinearLayout item = new LinearLayout(this);
@@ -928,6 +941,17 @@ public class MainActivity extends Activity {
                 label.setMaxLines(2);
                 item.addView(label, new LinearLayout.LayoutParams(dp(120), dp(48)));
                 row.addView(item, new LinearLayout.LayoutParams(dp(128), -2));
+            } else if (titleText.equals("रिपोर्ट्स") || titleText.equals("Reports")) {
+                ImageView image = new ImageView(this);
+                image.setImageResource(reportImages[i]);
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                item.addView(image, new LinearLayout.LayoutParams(dp(118), dp(170)));
+
+                TextView label = txt(name, 14, Color.WHITE, true);
+                label.setGravity(Gravity.CENTER);
+                label.setMaxLines(2);
+                item.addView(label, new LinearLayout.LayoutParams(dp(130), dp(48)));
+                row.addView(item, new LinearLayout.LayoutParams(dp(138), -2));
             } else {
                 TextView image = txt("✧", 36, gold, true);
                 image.setGravity(Gravity.CENTER);
@@ -1126,9 +1150,9 @@ public class MainActivity extends Activity {
                 new String[20]);
 
         addHomeShowcase(tr("रिपोर्ट्स", "Reports"),
-                new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली 2027",
-                        "विवाह रिपोर्ट", "करियर रिपोर्ट", "धन रिपोर्ट", "स्वास्थ्य रिपोर्ट",
-                        "ग्रह दोष रिपोर्ट", "भाग्य रिपोर्ट"},
+                new String[]{"बृहत कुंडली", "राज योग", "वर्ष पत्रिका", "वार्षिक कुंडली",
+                        "शनि", "शिशु कुण्डली", "करियर परामर्श प्रोफेशनल",
+                        "श्रीमद् भागवत गीत", "रामायण", "लव एंड रोमांस"},
                 false, false);
 
         addHomeShowcase(tr("शीर्ष 10 लेख", "Top 10 Articles"),
