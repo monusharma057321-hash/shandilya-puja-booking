@@ -1131,10 +1131,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private int 30 {
-        return 30;
-    }
-
     private void homeHero() {
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
