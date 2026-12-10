@@ -975,6 +975,82 @@ public class MainActivity extends Activity {
         arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(220), 0));
     }
 
+    private void addVideoShowcase(String titleText, String[] names) {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = txt(titleText, 20, Color.WHITE, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView arrow = txt("❯", 20, gold, true);
+        arrow.setGravity(Gravity.CENTER);
+        header.addView(arrow, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        layout.addView(header);
+
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(2), dp(5), dp(2), dp(12));
+
+        int[][] colors = {
+                {Color.rgb(10, 35, 95), Color.rgb(35, 90, 170)},
+                {Color.rgb(90, 20, 35), Color.rgb(180, 65, 45)},
+                {Color.rgb(10, 75, 80), Color.rgb(20, 145, 135)},
+                {Color.rgb(65, 25, 100), Color.rgb(130, 65, 175)}
+        };
+
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setPadding(dp(3), dp(3), dp(3), dp(3));
+
+            FrameLayout thumbnail = new FrameLayout(this);
+            GradientDrawable background = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    colors[i % colors.length]);
+            background.setCornerRadius(dp(12));
+            thumbnail.setBackground(background);
+
+            TextView symbol = txt("✦", 38, Color.WHITE, true);
+            symbol.setGravity(Gravity.CENTER);
+            thumbnail.addView(symbol, new FrameLayout.LayoutParams(
+                    -1, -1));
+
+            TextView play = txt("▶", 25, Color.WHITE, true);
+            play.setGravity(Gravity.CENTER);
+            play.setBackground(bg(Color.rgb(220, 55, 45), 30));
+            FrameLayout.LayoutParams playParams =
+                    new FrameLayout.LayoutParams(dp(54), dp(42), Gravity.CENTER);
+            thumbnail.addView(play, playParams);
+
+            item.addView(thumbnail,
+                    new LinearLayout.LayoutParams(dp(220), dp(135)));
+
+            TextView label = txt(names[i], 15, Color.WHITE, true);
+            label.setGravity(Gravity.CENTER_VERTICAL);
+            label.setMaxLines(2);
+            label.setPadding(dp(2), dp(7), dp(2), dp(4));
+            item.addView(label, new LinearLayout.LayoutParams(dp(220), dp(55)));
+
+            row.addView(item, new LinearLayout.LayoutParams(dp(230), -2));
+
+            final String videoName = names[i];
+            item.setOnClickListener(v ->
+                    new AlertDialog.Builder(this)
+                            .setTitle(videoName)
+                            .setMessage(tr("वीडियो लिंक अगले चरण में जोड़ा जाएगा।",
+                                           "Video link will be added in the next step."))
+                            .setPositiveButton("OK", null).show());
+        }
+
+        scroll.addView(row);
+        layout.addView(scroll);
+        arrow.setOnClickListener(v -> scroll.smoothScrollBy(dp(230), 0));
+    }
+
     private void homeHero() {
         LinearLayout banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
@@ -1165,6 +1241,14 @@ public class MainActivity extends Activity {
                         "पूजा सामग्री", "जड़ी-बूटी", "यंत्र",
                         "माला", "देवी देवता मूर्ति", "कुंडली"},
                 false, true);
+
+        addVideoShowcase(tr("वीडियो", "Videos"),
+                new String[]{"Exclusive Interview", "Video 1",
+                        "ज्योतिष समाचार", "विशेष बातचीत"});
+
+        addVideoShowcase(tr("ज्योतिष सीखें", "Learn Astrology"),
+                new String[]{"कुंडली कैसे पढ़ें", "ग्रहों का परिचय",
+                        "नक्षत्र ज्ञान", "योग और दोष"});
 
         heading(tr("पूजा एवं पंडित सेवाएँ", "Puja & Priest Services"));
         TextView pujaIntro = txt(
