@@ -619,8 +619,13 @@ public class MainActivity extends Activity {
                                 });
                     });
         } else {
-            phone.setText(tr("लॉगिन नहीं किया गया", "Not logged in"));
-            name.setText(tr("अतिथि उपयोगकर्ता", "Guest User"));
+            phone.setText("");
+            name.setText(tr("लॉगिन करें", "Log in"));
+            accountType.setText(tr("बेसिक", "Basic"));
+        }
+
+        if (user == null) {
+            profile.setOnClickListener(v -> startPhoneLogin("ग्राहक"));
         }
 
         String[] icons = {
@@ -649,35 +654,17 @@ public class MainActivity extends Activity {
         for (int i = 0; i < labels.length; i++) {
             final int item = i;
 
-            if (i == 8) {
-                TextView premium = txt("★     " + tr("प्रीमियम प्लान देखें", "Explore Premium Plan") + "     ›",
-                        16, Color.BLACK, true);
-                premium.setGravity(Gravity.CENTER_VERTICAL);
-                premium.setPadding(dp(16), dp(18), dp(12), dp(18));
-                GradientDrawable premiumBg = new GradientDrawable(
-                        GradientDrawable.Orientation.LEFT_RIGHT,
-                        new int[]{Color.rgb(205, 163, 75), Color.rgb(255, 205, 35), Color.rgb(165, 112, 20)});
-                premiumBg.setCornerRadius(dp(5));
-                premium.setBackground(premiumBg);
-                LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
-                pp.setMargins(-dp(16), dp(10), -dp(16), dp(10));
-                panel.addView(premium, pp);
-                premium.setOnClickListener(v ->
-                        Toast.makeText(this, tr("प्रीमियम प्लान जल्द उपलब्ध होगा।",
-                                "Premium plan coming soon."), Toast.LENGTH_SHORT).show());
-            }
-
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(4), dp(13), dp(4), dp(13));
+            row.setPadding(dp(4), dp(15), dp(4), dp(15));
             row.setBackgroundColor(Color.BLACK);
 
             TextView icon = txt(icons[i], 23, Color.WHITE, true);
             icon.setGravity(Gravity.CENTER);
             row.addView(icon, new LinearLayout.LayoutParams(dp(42), dp(34)));
 
-            TextView entry = txt(labels[i], 16, Color.WHITE, true);
+            TextView entry = txt(labels[i], 18, Color.WHITE, true);
             entry.setGravity(Gravity.CENTER_VERTICAL);
             entry.setPadding(dp(12), 0, dp(4), 0);
             row.addView(entry, new LinearLayout.LayoutParams(0, -2, 1f));
