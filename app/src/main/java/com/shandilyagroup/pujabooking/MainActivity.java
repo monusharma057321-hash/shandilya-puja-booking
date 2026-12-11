@@ -2464,6 +2464,35 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private EditText profileField(String hint, int inputType) {
+        EditText e = field(hint, inputType);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(Color.rgb(22, 22, 25));
+        shape.setCornerRadius(dp(12));
+        shape.setStroke(dp(1), gold);
+        e.setBackground(shape);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.LTGRAY);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
+        return e;
+    }
+
+    private void profileHeading(String value) {
+        TextView t = txt(value, 16, gold, true);
+        t.setPadding(dp(2), dp(15), 0, dp(8));
+        layout.addView(t);
+    }
+
+    private void profileParagraph(String label, String detail) {
+        TextView t = txt(label, 14, gold, true);
+        t.setPadding(dp(2), dp(7), 0, dp(2));
+        layout.addView(t);
+        TextView d = txt(detail, 11, Color.LTGRAY, false);
+        d.setPadding(dp(2), 0, 0, dp(5));
+        layout.addView(d);
+    }
+
     private void panditProfile() {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
             startPhoneLogin("पंडित");
@@ -2475,19 +2504,20 @@ public class MainActivity extends Activity {
         selectedProfileImage = null;
 
         setup();
+        layout.setBackgroundColor(Color.rgb(8, 8, 10));
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER);
         hero.setPadding(dp(18), dp(22), dp(18), dp(22));
-        hero.setBackground(bg(navy, 22));
+        hero.setBackground(bg(Color.rgb(250, 247, 239), 22));
         hero.setElevation(dp(4));
 
         TextView emblem = txt("🙏", 36, gold, true);
         emblem.setGravity(Gravity.CENTER);
         hero.addView(emblem);
 
-        TextView title = txt(tr("पंडित जी की प्रोफाइल", "Pandit Profile"), 23, Color.WHITE, true);
+        TextView title = txt(tr("पंडित जी की प्रोफाइल", "Pandit Profile"), 23, navy, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(8), 0, dp(5));
         hero.addView(title);
@@ -2505,7 +2535,7 @@ public class MainActivity extends Activity {
         photoCard.setOrientation(LinearLayout.VERTICAL);
         photoCard.setGravity(Gravity.CENTER);
         photoCard.setPadding(dp(12), dp(15), dp(12), dp(15));
-        photoCard.setBackground(bg(Color.WHITE, 18));
+        photoCard.setBackground(bg(Color.rgb(250, 247, 239), 18));
         photoCard.setElevation(dp(2));
 
         profilePhotoPreview = new ImageView(this);
@@ -2539,33 +2569,33 @@ public class MainActivity extends Activity {
 
         button(tr("गैलरी से फोटो चुनें", "Choose Photo from Gallery"), () -> chooseProfilePhoto("pandit"));
 
-        heading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
-        addParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your correct name."));
-        EditText name = field(tr("पंडित जी का पूरा नाम", "Pandit Full Name"), 1);
-        addParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
-        EditText email = field(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
+        profileHeading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
+        profileParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your correct name."));
+        EditText name = profileField(tr("पंडित जी का पूरा नाम", "Pandit Full Name"), 1);
+        profileParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
+        EditText email = profileField(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
-        heading(tr("02  •  अनुभव और कार्यक्षेत्र", "02  •  Experience and Service Area"));
-        addParagraph(tr("पूजा-पाठ का अनुभव", "Puja Experience"), tr("आप कितने वर्षों से पूजा करा रहे हैं?", "How many years have you been performing pujas?"));
-        EditText experience = field(tr("अनुभव (वर्षों में)", "Experience (Years)"), 2);
+        profileHeading(tr("02  •  अनुभव और कार्यक्षेत्र", "02  •  Experience and Service Area"));
+        profileParagraph(tr("पूजा-पाठ का अनुभव", "Puja Experience"), tr("आप कितने वर्षों से पूजा करा रहे हैं?", "How many years have you been performing pujas?"));
+        EditText experience = profileField(tr("अनुभव (वर्षों में)", "Experience (Years)"), 2);
 
-        addParagraph(tr("शहर", "City"), tr("जहाँ आप पूजा सेवा देना चाहते हैं।", "Where you want to provide puja services."));
-        EditText city = field(tr("शहर का नाम", "City Name"), 1);
+        profileParagraph(tr("शहर", "City"), tr("जहाँ आप पूजा सेवा देना चाहते हैं।", "Where you want to provide puja services."));
+        EditText city = profileField(tr("शहर का नाम", "City Name"), 1);
 
-        heading(tr("03  •  विशेषज्ञता और परिचय", "03  •  Expertise and Introduction"));
-        EditText bio = field(tr("अपनी विशेषज्ञता, पूजा विधि और अनुभव का परिचय लिखें", "Describe your expertise, puja methods and experience"), 1);
+        profileHeading(tr("03  •  विशेषज्ञता और परिचय", "03  •  Expertise and Introduction"));
+        EditText bio = profileField(tr("अपनी विशेषज्ञता, पूजा विधि और अनुभव का परिचय लिखें", "Describe your expertise, puja methods and experience"), 1);
         bio.setMinLines(4);
         bio.setGravity(Gravity.TOP | Gravity.START);
 
         LinearLayout saveCard = new LinearLayout(this);
         saveCard.setOrientation(LinearLayout.VERTICAL);
         saveCard.setPadding(dp(12), dp(12), dp(12), dp(12));
-        saveCard.setBackground(bg(Color.rgb(255, 253, 247), 18));
+        saveCard.setBackground(bg(Color.rgb(22, 22, 25), 18));
         saveCard.setElevation(dp(2));
 
         TextView note = txt(
                 tr("आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।", "Your information will be saved securely with Shandilya Group."),
-                12, Color.DKGRAY, false);
+                12, Color.LTGRAY, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(4), 0, dp(10));
         saveCard.addView(note);
@@ -3668,19 +3698,20 @@ public class MainActivity extends Activity {
         selectedProfileImage = null;
 
         setup();
+        layout.setBackgroundColor(Color.rgb(8, 8, 10));
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
         hero.setGravity(Gravity.CENTER);
         hero.setPadding(dp(18), dp(22), dp(18), dp(22));
-        hero.setBackground(bg(navy, 22));
+        hero.setBackground(bg(Color.rgb(250, 247, 239), 22));
         hero.setElevation(dp(4));
 
         TextView emblem = txt("🙏", 36, gold, true);
         emblem.setGravity(Gravity.CENTER);
         hero.addView(emblem);
 
-        TextView title = txt(tr("आपकी ग्राहक प्रोफाइल", "Your Customer Profile"), 23, Color.WHITE, true);
+        TextView title = txt(tr("आपकी ग्राहक प्रोफाइल", "Your Customer Profile"), 23, navy, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(8), 0, dp(5));
         hero.addView(title);
@@ -3698,7 +3729,7 @@ public class MainActivity extends Activity {
         photoCard.setOrientation(LinearLayout.VERTICAL);
         photoCard.setGravity(Gravity.CENTER);
         photoCard.setPadding(dp(12), dp(15), dp(12), dp(15));
-        photoCard.setBackground(bg(Color.WHITE, 18));
+        photoCard.setBackground(bg(Color.rgb(250, 247, 239), 18));
         photoCard.setElevation(dp(2));
 
         profilePhotoPreview = new ImageView(this);
@@ -3732,21 +3763,21 @@ public class MainActivity extends Activity {
 
         button(tr("गैलरी से फोटो चुनें", "Choose Photo from Gallery"), () -> chooseProfilePhoto("customer"));
 
-        heading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
-        addParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your full name."));
-        EditText name = field(tr("आपका पूरा नाम", "Your Full Name"), 1);
+        profileHeading(tr("01  •  व्यक्तिगत जानकारी", "01  •  Personal Information"));
+        profileParagraph(tr("पूरा नाम", "Full Name"), tr("अपना सही नाम लिखें।", "Enter your full name."));
+        EditText name = profileField(tr("आपका पूरा नाम", "Your Full Name"), 1);
 
-        addParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
-        EditText email = field(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
+        profileParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
+        EditText email = profileField(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
-        heading(tr("02  •  पता और स्थान", "02  •  Address and Location"));
-        addParagraph(tr("पूरा पता", "Full Address"), tr("मकान नंबर, गली और क्षेत्र लिखें।", "Enter house number, street and area."));
-        EditText address = field(tr("मकान नंबर, गली, क्षेत्र", "House Number, Street, Area"), 1);
+        profileHeading(tr("02  •  पता और स्थान", "02  •  Address and Location"));
+        profileParagraph(tr("पूरा पता", "Full Address"), tr("मकान नंबर, गली और क्षेत्र लिखें।", "Enter house number, street and area."));
+        EditText address = profileField(tr("मकान नंबर, गली, क्षेत्र", "House Number, Street, Area"), 1);
         address.setMinLines(2);
         address.setGravity(Gravity.TOP | Gravity.START);
 
-        EditText city = field(tr("शहर का नाम", "City"), 1);
-        EditText pincode = field(tr("6 अंकों का पिन कोड", "6-digit PIN Code"), 2);
+        EditText city = profileField(tr("शहर का नाम", "City"), 1);
+        EditText pincode = profileField(tr("6 अंकों का पिन कोड", "6-digit PIN Code"), 2);
         pincode.setFilters(new android.text.InputFilter[]{
                 new android.text.InputFilter.LengthFilter(6)
         });
@@ -3754,12 +3785,12 @@ public class MainActivity extends Activity {
         LinearLayout saveCard = new LinearLayout(this);
         saveCard.setOrientation(LinearLayout.VERTICAL);
         saveCard.setPadding(dp(12), dp(12), dp(12), dp(12));
-        saveCard.setBackground(bg(Color.rgb(255, 253, 247), 18));
+        saveCard.setBackground(bg(Color.rgb(22, 22, 25), 18));
         saveCard.setElevation(dp(2));
 
         TextView note = txt(
                 tr("आपकी जानकारी सुरक्षित रूप से Shandilya Group में सेव होगी।", "Your information will be saved securely with Shandilya Group."),
-                12, Color.DKGRAY, false);
+                12, Color.LTGRAY, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, dp(4), 0, dp(10));
         saveCard.addView(note);
