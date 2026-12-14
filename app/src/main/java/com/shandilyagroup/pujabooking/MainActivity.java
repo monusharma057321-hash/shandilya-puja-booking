@@ -2493,6 +2493,28 @@ public class MainActivity extends Activity {
         layout.addView(d);
     }
 
+    private Spinner profileDropdown(String... options) {
+        Spinner spinner = new Spinner(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item,
+                java.util.Arrays.asList(options));
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        layout.addView(spinner);
+        return spinner;
+    }
+
+    private void selectProfileDropdown(Spinner spinner, String value) {
+        if (value == null) return;
+        for (int i = 0; i < spinner.getCount(); i++) {
+            if (value.equals(spinner.getItemAtPosition(i).toString())) {
+                spinner.setSelection(i);
+                return;
+            }
+        }
+    }
+
     private void panditProfile() {
         if (firebaseAuth == null || firebaseAuth.getCurrentUser() == null) {
             startPhoneLogin("पंडित");
@@ -2575,6 +2597,21 @@ public class MainActivity extends Activity {
         profileParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
         EditText email = profileField(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
+        profileParagraph(tr("वैवाहिक स्थिति", "Marital Status"),
+                tr("अपनी वैवाहिक स्थिति चुनें।", "Select your marital status."));
+        Spinner maritalStatus = profileDropdown(
+                tr("चुनें", "Select"), tr("अविवाहित", "Single"),
+                tr("विवाहित", "Married"), tr("तलाकशुदा", "Divorced"),
+                tr("विधवा/विधुर", "Widowed"), tr("अन्य", "Other"));
+
+        profileParagraph(tr("व्यवसाय / पेशा", "Occupation / Profession"),
+                tr("अपना कार्यक्षेत्र चुनें।", "Select your profession."));
+        Spinner occupation = profileDropdown(
+                tr("चुनें", "Select"), tr("पंडित / पूजा-पाठ", "Priest / Rituals"),
+                tr("ज्योतिष", "Astrology"), tr("व्यवसाय", "Business"),
+                tr("नौकरी", "Job"), tr("स्वरोजगार", "Self-employed"),
+                tr("अन्य", "Other"));
+
         profileHeading(tr("02  •  अनुभव और कार्यक्षेत्र", "02  •  Experience and Service Area"));
         profileParagraph(tr("पूजा-पाठ का अनुभव", "Puja Experience"), tr("आप कितने वर्षों से पूजा करा रहे हैं?", "How many years have you been performing pujas?"));
         EditText experience = profileField(tr("अनुभव (वर्षों में)", "Experience (Years)"), 2);
@@ -2625,6 +2662,8 @@ public class MainActivity extends Activity {
             data.put("uid", uid);
             data.put("name", fullName);
             data.put("email", email.getText().toString().trim());
+            data.put("maritalStatus", maritalStatus.getSelectedItem().toString());
+            data.put("occupation", occupation.getSelectedItem().toString());
             data.put("experience", experience.getText().toString().trim());
             data.put("city", city.getText().toString().trim());
             data.put("bio", bio.getText().toString().trim());
@@ -2640,6 +2679,8 @@ public class MainActivity extends Activity {
                         if (doc.exists()) {
                             name.setText(doc.getString("name"));
                             email.setText(doc.getString("email"));
+                            selectProfileDropdown(maritalStatus, doc.getString("maritalStatus"));
+                            selectProfileDropdown(occupation, doc.getString("occupation"));
                             experience.setText(doc.getString("experience"));
                             city.setText(doc.getString("city"));
                             bio.setText(doc.getString("bio"));
@@ -3770,6 +3811,21 @@ public class MainActivity extends Activity {
         profileParagraph(tr("ईमेल पता", "Email Address"), tr("ईमेल देना वैकल्पिक है।", "Email is optional."));
         EditText email = profileField(tr("ईमेल (वैकल्पिक)", "Email (Optional)"), 33);
 
+        profileParagraph(tr("वैवाहिक स्थिति", "Marital Status"),
+                tr("अपनी वैवाहिक स्थिति चुनें।", "Select your marital status."));
+        Spinner maritalStatus = profileDropdown(
+                tr("चुनें", "Select"), tr("अविवाहित", "Single"),
+                tr("विवाहित", "Married"), tr("तलाकशुदा", "Divorced"),
+                tr("विधवा/विधुर", "Widowed"), tr("अन्य", "Other"));
+
+        profileParagraph(tr("व्यवसाय / पेशा", "Occupation / Profession"),
+                tr("अपना कार्यक्षेत्र चुनें।", "Select your profession."));
+        Spinner occupation = profileDropdown(
+                tr("चुनें", "Select"), tr("नौकरी", "Job"),
+                tr("व्यवसाय", "Business"), tr("स्वरोजगार", "Self-employed"),
+                tr("गृहिणी", "Homemaker"), tr("विद्यार्थी", "Student"),
+                tr("अन्य", "Other"));
+
         profileHeading(tr("02  •  पता और स्थान", "02  •  Address and Location"));
         profileParagraph(tr("पूरा पता", "Full Address"), tr("मकान नंबर, गली और क्षेत्र लिखें।", "Enter house number, street and area."));
         EditText address = profileField(tr("मकान नंबर, गली, क्षेत्र", "House Number, Street, Area"), 1);
@@ -3825,6 +3881,8 @@ public class MainActivity extends Activity {
             Map<String, Object> data = new HashMap<>();
             data.put("name", fullName);
             data.put("email", email.getText().toString().trim());
+            data.put("maritalStatus", maritalStatus.getSelectedItem().toString());
+            data.put("occupation", occupation.getSelectedItem().toString());
             data.put("address", address.getText().toString().trim());
             data.put("city", city.getText().toString().trim());
             data.put("pincode", pin);
@@ -3840,6 +3898,8 @@ public class MainActivity extends Activity {
                         if (doc.exists()) {
                             name.setText(doc.getString("name"));
                             email.setText(doc.getString("email"));
+                            selectProfileDropdown(maritalStatus, doc.getString("maritalStatus"));
+                            selectProfileDropdown(occupation, doc.getString("occupation"));
                             address.setText(doc.getString("address"));
                             city.setText(doc.getString("city"));
                             pincode.setText(doc.getString("pincode"));
