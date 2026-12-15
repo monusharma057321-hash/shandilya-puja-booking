@@ -388,8 +388,8 @@ public class KundliActivity extends Activity {
                 double lon = a.getLongitude();
 
                 String lookupUrl =
-                    "https://hourora.app/api/v1/lookup?lat=" + lat +
-                    "&lng=" + lon;
+                    "https://timeapi.io/api/TimeZone/coordinate?latitude=" + lat +
+                    "&longitude=" + lon;
 
                 HttpURLConnection tzConnection = (HttpURLConnection)
                     new URL(lookupUrl).openConnection();
@@ -417,9 +417,8 @@ public class KundliActivity extends Activity {
 
                 JSONObject timezoneData =
                     new JSONObject(response.toString());
-                String zone = timezoneData.getString("zone");
-                boolean approximate =
-                    timezoneData.optBoolean("approximate", true);
+                String zone = timezoneData.getString("timeZone");
+                boolean approximate = false;
                 String found = a.getAddressLine(0);
 
                 runOnUiThread(() -> {
