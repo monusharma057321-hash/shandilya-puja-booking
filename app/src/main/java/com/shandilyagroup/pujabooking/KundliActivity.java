@@ -27,6 +27,9 @@ public class KundliActivity extends Activity {
     private EditText place, latitude, longitude, timezone;
     private TextView dateText, timeText, result;
     private LinearLayout layout;
+    private EditText personName;
+    private Spinner gender, marital, occupation;
+    private CheckBox saveDetails;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -39,31 +42,69 @@ public class KundliActivity extends Activity {
         hours = 12;
         minutes = 0;
 
+        final int navy = Color.rgb(7, 27, 73);
+        final int gold = Color.rgb(205, 163, 75);
+        final int cream = Color.rgb(250, 247, 239);
+
         layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(20, 20, 20, 30);
-        layout.setBackgroundColor(Color.rgb(250,247,239));
+        layout.setPadding(20, 18, 20, 28);
+        layout.setBackgroundColor(Color.rgb(20, 20, 24));
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.addView(layout);
         setContentView(scroll);
 
         TextView title = new TextView(this);
-        title.setText("॥ श्री गणेशाय नमः ॥\nजन्म कुंडली निर्माण");
+        title.setText("॥ श्री गणेशाय नमः ॥\nजन्म कुंडली");
         title.setTextSize(25);
-        title.setTextColor(Color.rgb(7,27,73));
+        title.setTextColor(gold);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0,20,0,25);
+        title.setPadding(0, 18, 0, 20);
         layout.addView(title);
 
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        Button openTab = new Button(this);
+        openTab.setText("कुंडली खोलें");
+        Button newTab = new Button(this);
+        newTab.setText("नवीन कुंडली");
+        openTab.setTextColor(Color.WHITE);
+        newTab.setTextColor(navy);
+        newTab.setBackgroundColor(Color.DKGRAY);
+        newTab.setBackgroundTintList(null);
+        newTab.setBackgroundColor(gold);
+        tabs.addView(openTab, new LinearLayout.LayoutParams(0, -2, 1));
+        tabs.addView(newTab, new LinearLayout.LayoutParams(0, -2, 1));
+        layout.addView(tabs);
+        openTab.setOnClickListener(v -> showSavedBirthProfiles());
+        newTab.setOnClickListener(v ->
+            Toast.makeText(this, "नई कुंडली का फॉर्म खुला है",
+                Toast.LENGTH_SHORT).show());
+
+        TextView heading = new TextView(this);
+        heading.setText("जन्म विवरण भरें");
+        heading.setTextColor(gold);
+        heading.setTextSize(19);
+        heading.setPadding(4, 22, 4, 10);
+        layout.addView(heading);
+
+        personName = field("जातक का नाम लिखें");
+
         dateText = new TextView(this);
-        dateText.setTextSize(17);
+        dateText.setTextColor(Color.WHITE);
+        dateText.setTextSize(16);
+        dateText.setPadding(8, 14, 8, 5);
         layout.addView(dateText);
+
         Button dateButton = new Button(this);
         dateButton.setText("जन्म तारीख चुनें");
+        dateButton.setTextColor(navy);
+        dateButton.setBackgroundColor(gold);
         layout.addView(dateButton);
         dateButton.setOnClickListener(v ->
-            new DatePickerDialog(this, (view,y,m,d) -> {
+            new DatePickerDialog(this, (view, y, m, d) -> {
                 day = d;
                 month = m + 1;
                 year = y;
@@ -74,13 +115,18 @@ public class KundliActivity extends Activity {
         dateText.setText("जन्म तारीख: " + day + "/" + month + "/" + year);
 
         timeText = new TextView(this);
-        timeText.setTextSize(17);
+        timeText.setTextColor(Color.WHITE);
+        timeText.setTextSize(16);
+        timeText.setPadding(8, 14, 8, 5);
         layout.addView(timeText);
+
         Button timeButton = new Button(this);
         timeButton.setText("जन्म समय चुनें");
+        timeButton.setTextColor(navy);
+        timeButton.setBackgroundColor(gold);
         layout.addView(timeButton);
         timeButton.setOnClickListener(v ->
-            new TimePickerDialog(this, (view,h,m) -> {
+            new TimePickerDialog(this, (view, h, m) -> {
                 hours = h;
                 minutes = m;
                 updateTime();
@@ -89,34 +135,218 @@ public class KundliActivity extends Activity {
         );
         updateTime();
 
-        place = field("जन्म स्थान / शहर (जैसे London, New York, Delhi)");
+        place = field("जन्म स्थान / शहर और देश लिखें");
         Button findPlace = new Button(this);
         findPlace.setText("जन्म स्थान खोजें");
+        findPlace.setTextColor(navy);
+        findPlace.setBackgroundColor(gold);
         layout.addView(findPlace);
         findPlace.setOnClickListener(v -> findCoordinates());
 
         latitude = field("Latitude");
         longitude = field("Longitude");
-        timezone = field("Timezone UTC offset (भारत +5.5, London +0)");
+        timezone = field("Timezone UTC offset");
 
+        TextView genderLabel = new TextView(this);
+        genderLabel.setText("लिंग");
+        genderLabel.setTextColor(gold);
+        genderLabel.setTextSize(16);
+        genderLabel.setPadding(5, 14, 5, 4);
+        layout.addView(genderLabel);
+
+        gender = new Spinner(this);
+        gender.setAdapter(new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"पुरुष", "महिला", "अन्य"}));
+        layout.addView(gender);
+
+        TextView maritalLabel = new TextView(this);
+        maritalLabel.setText("वैवाहिक स्थिति");
+        maritalLabel.setTextColor(gold);
+        maritalLabel.setTextSize(16);
+        maritalLabel.setPadding(5, 14, 5, 4);
+        layout.addView(maritalLabel);
+
+        marital = new Spinner(this);
+        marital.setAdapter(new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"अविवाहित", "विवाहित", "तलाकशुदा", "विधवा / विधुर"}));
+        layout.addView(marital);
+
+        TextView occupationLabel = new TextView(this);
+        occupationLabel.setText("व्यवसाय / कार्य");
+        occupationLabel.setTextColor(gold);
+        occupationLabel.setTextSize(16);
+        occupationLabel.setPadding(5, 14, 5, 4);
+        layout.addView(occupationLabel);
+
+        occupation = new Spinner(this);
+        occupation.setAdapter(new ArrayAdapter<String>(this,
+            android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"नौकरी", "व्यापार", "विद्यार्थी", "गृहिणी",
+                "कृषि", "धार्मिक कार्य", "अन्य"}));
+        layout.addView(occupation);
+
+        saveDetails = new CheckBox(this);
+        saveDetails.setText("जन्म विवरण सुरक्षित रखें");
+        saveDetails.setTextColor(Color.WHITE);
+        layout.addView(saveDetails);
 
         Button generate = new Button(this);
-        generate.setText("कुंडली बनाएँ");
-        generate.setTextColor(Color.WHITE);
-        generate.setBackgroundColor(Color.rgb(7,27,73));
-        layout.addView(generate);
-        generate.setOnClickListener(v -> generateKundli());
+        generate.setText("कुंडली दिखाइए");
+        generate.setTextSize(18);
+        generate.setTextColor(navy);
+        generate.setBackgroundColor(gold);
+        LinearLayout.LayoutParams gp =
+            new LinearLayout.LayoutParams(-1, -2);
+        gp.setMargins(0, 22, 0, 12);
+        layout.addView(generate, gp);
+        generate.setOnClickListener(v -> {
+            if (personName.getText().toString().trim().isEmpty()) {
+                personName.setError("जातक का नाम लिखें");
+                return;
+            }
+            if (saveDetails.isChecked()) {
+                saveBirthProfile();
+            }
+            generateKundli();
+        });
 
         result = new TextView(this);
         result.setTextSize(16);
-        result.setTextColor(Color.BLACK);
-        result.setPadding(5,25,5,10);
+        result.setTextColor(Color.WHITE);
+        result.setPadding(8, 22, 8, 15);
         layout.addView(result);
 
         Button back = new Button(this);
         back.setText("वापस जाएँ");
+        back.setTextColor(navy);
+        back.setBackgroundColor(gold);
         layout.addView(back);
         back.setOnClickListener(v -> finish());
+    }
+
+
+    private void saveBirthProfile() {
+        try {
+            android.content.SharedPreferences prefs =
+                getSharedPreferences("kundli_profiles", MODE_PRIVATE);
+
+            org.json.JSONArray profiles;
+            try {
+                profiles = new org.json.JSONArray(
+                    prefs.getString("profiles", "[]"));
+            } catch (Exception e) {
+                profiles = new org.json.JSONArray();
+            }
+
+            org.json.JSONObject item = new org.json.JSONObject();
+            item.put("name", personName.getText().toString().trim());
+            item.put("day", day);
+            item.put("month", month);
+            item.put("year", year);
+            item.put("hours", hours);
+            item.put("minutes", minutes);
+            item.put("dateText", dateText.getText().toString());
+            item.put("timeText", timeText.getText().toString());
+            item.put("place", place.getText().toString());
+            item.put("latitude", latitude.getText().toString());
+            item.put("longitude", longitude.getText().toString());
+            item.put("timezone", timezone.getText().toString());
+            item.put("timezoneId", timezoneId);
+            item.put("gender", gender.getSelectedItem().toString());
+            item.put("marital", marital.getSelectedItem().toString());
+            item.put("occupation", occupation.getSelectedItem().toString());
+
+            profiles.put(item);
+            prefs.edit().putString("profiles", profiles.toString()).apply();
+
+            Toast.makeText(this, "जन्म विवरण सुरक्षित हो गए।",
+                Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "सेव नहीं हो पाया: " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showSavedBirthProfiles() {
+        try {
+            android.content.SharedPreferences prefs =
+                getSharedPreferences("kundli_profiles", MODE_PRIVATE);
+            org.json.JSONArray profiles =
+                new org.json.JSONArray(prefs.getString("profiles", "[]"));
+
+            if (profiles.length() == 0) {
+                new android.app.AlertDialog.Builder(this)
+                    .setMessage("अभी कोई कुंडली सुरक्षित नहीं है।")
+                    .setPositiveButton("ठीक है", null)
+                    .show();
+                return;
+            }
+
+            String[] names = new String[profiles.length()];
+            for (int i = 0; i < profiles.length(); i++) {
+                org.json.JSONObject item = profiles.getJSONObject(i);
+                names[i] = item.optString("name", "बिना नाम की कुंडली")
+                    + " — " + item.optString("dateText", "");
+            }
+
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("सुरक्षित कुंडली चुनें")
+                .setItems(names, (dialog, which) -> loadBirthProfile(which))
+                .setNegativeButton("बंद करें", null)
+                .show();
+
+        } catch (Exception e) {
+            Toast.makeText(this, "सूची खोलने में समस्या हुई।",
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void loadBirthProfile(int index) {
+        try {
+            android.content.SharedPreferences prefs =
+                getSharedPreferences("kundli_profiles", MODE_PRIVATE);
+            org.json.JSONArray profiles =
+                new org.json.JSONArray(prefs.getString("profiles", "[]"));
+            org.json.JSONObject item = profiles.getJSONObject(index);
+
+            personName.setText(item.optString("name", ""));
+            day = item.optInt("day", day);
+            month = item.optInt("month", month);
+            year = item.optInt("year", year);
+            hours = item.optInt("hours", hours);
+            minutes = item.optInt("minutes", minutes);
+
+            dateText.setText(item.optString("dateText", ""));
+            timeText.setText(item.optString("timeText", ""));
+            place.setText(item.optString("place", ""));
+            latitude.setText(item.optString("latitude", ""));
+            longitude.setText(item.optString("longitude", ""));
+            timezone.setText(item.optString("timezone", ""));
+            timezoneId = item.optString("timezoneId", "");
+
+            selectSpinnerValue(gender, item.optString("gender", ""));
+            selectSpinnerValue(marital, item.optString("marital", ""));
+            selectSpinnerValue(occupation, item.optString("occupation", ""));
+
+            Toast.makeText(this, "जन्म विवरण फ़ॉर्म में भर दिए गए।",
+                Toast.LENGTH_SHORT).show();
+
+        } catch (Exception e) {
+            Toast.makeText(this, "कुंडली लोड नहीं हो पाई।",
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void selectSpinnerValue(Spinner spinner, String value) {
+        if (spinner == null || value == null) return;
+        for (int i = 0; i < spinner.getCount(); i++) {
+            if (spinner.getItemAtPosition(i).toString().equals(value)) {
+                spinner.setSelection(i);
+                return;
+            }
+        }
     }
 
     private void findCoordinates() {
@@ -237,7 +467,16 @@ public class KundliActivity extends Activity {
         EditText e = new EditText(this);
         e.setHint(hint);
         e.setTextSize(16);
-        layout.addView(e);
+        e.setSingleLine(true);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.LTGRAY);
+        e.setPadding(12, 12, 12, 12);
+        e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+            Color.rgb(205, 163, 75)));
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 5, 0, 8);
+        layout.addView(e, params);
         return e;
     }
 
